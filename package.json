@@ -1,0 +1,27 @@
+{
+  "name": "investment-tracker-pro",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Offline-first multi-currency investment portfolio tracker",
+  "scripts": {
+    "start": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "cap:sync": "npx cap sync android",
+    "android": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor-community/sqlite": "^7.0.0",
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3",
+    "@capacitor/filesystem": "^7.1.4",
+    "@capacitor/share": "^7.0.2",
+    "@capacitor/status-bar": "^7.0.3",
+    "@fontsource-variable/manrope": "^5.2.5"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^7.4.3",
+    "vite": "^6.3.5"
+  }
+}

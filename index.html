@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Offline-first investment portfolio tracker">
+  <title>Investment Tracker Pro</title>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <div class="app">
+    <main>
+      <section id="view-home" class="view active"></section>
+      <section id="view-portfolio" class="view"></section>
+      <section id="view-activity" class="view"></section>
+      <section id="view-insights" class="view"></section>
+      <section id="view-profile" class="view"></section>
+    </main>
+    <nav class="dock" id="dock" aria-label="Main"></nav>
+  </div>
+
+  <dialog id="holding-dialog" class="sheet">
+    <form id="holding-form" class="sheet-body" method="dialog">
+      <div class="sheet-head"><h2 id="holding-title">Add investment</h2><button type="button" class="round-btn" data-close aria-label="Close" id="holding-close"></button></div>
+      <input type="hidden" id="holding-id">
+      <div class="form-grid">
+        <label class="full">Asset name<input id="asset-name" required placeholder="e.g. Apple Inc."></label>
+        <label>Symbol<input id="asset-symbol" placeholder="e.g. AAPL"></label>
+        <label>Category<select id="asset-category"><option>Stocks</option><option>Crypto</option><option>Gold</option><option>Real Estate</option><option>Custom</option></select></label>
+        <label>Quantity<input id="asset-quantity" type="number" inputmode="decimal" min="0" step="any" required placeholder="0"></label>
+        <label>Avg. buy price<input id="asset-buy-price" type="number" inputmode="decimal" min="0" step="any" required placeholder="0.00"></label>
+        <label>Current price<input id="asset-current-price" type="number" inputmode="decimal" min="0" step="any" required placeholder="0.00"></label>
+        <label>Currency<select id="asset-currency"></select></label>
+        <label class="full">Purchase date<input id="asset-date" type="date"></label>
+        <label class="full">Notes<textarea id="asset-notes" rows="2" placeholder="Optional"></textarea></label>
+      </div>
+      <button class="btn lime wide" type="submit">Save investment</button>
+    </form>
+  </dialog>
+
+  <dialog id="tx-dialog" class="sheet">
+    <form id="tx-form" class="sheet-body" method="dialog">
+      <div class="sheet-head"><h2>Add transaction</h2><button type="button" class="round-btn" data-close aria-label="Close" id="tx-close"></button></div>
+      <div class="form-grid">
+        <label>Type<select id="tx-type"><option>Buy</option><option>Sell</option><option>Dividend</option><option>Fee</option><option>Deposit</option><option>Withdrawal</option></select></label>
+        <label>Date<input id="tx-date" type="date" required></label>
+        <label class="full" id="tx-asset-wrap">Investment<select id="tx-asset"></select></label>
+        <label id="tx-cur-wrap" hidden>Currency<select id="tx-currency"></select></label>
+        <label id="tx-qty-wrap">Quantity<input id="tx-qty" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+        <label id="tx-price-wrap"><span id="tx-price-label">Price per unit</span><input id="tx-price" type="number" inputmode="decimal" min="0" step="any" required></label>
+        <label class="full">Note<input id="tx-notes" placeholder="Optional"></label>
+        <label class="check full" id="tx-apply-wrap"><input id="tx-apply" type="checkbox" checked><span>Update the holding's quantity and average cost</span></label>
+      </div>
+      <button class="btn lime wide" type="submit">Save transaction</button>
+    </form>
+  </dialog>
+
+  <dialog id="goal-dialog" class="sheet">
+    <form id="goal-form" class="sheet-body" method="dialog">
+      <div class="sheet-head"><h2>Create goal</h2><button type="button" class="round-btn" data-close aria-label="Close" id="goal-close"></button></div>
+      <div class="form-grid">
+        <label class="full">Goal name<input id="goal-name" required placeholder="e.g. Retirement fund"></label>
+        <label>Target amount<input id="goal-target" type="number" inputmode="decimal" min="0.01" step="any" required></label>
+        <label>Currency<select id="goal-currency"></select></label>
+        <label class="full">Target date<input id="goal-date" type="date"></label>
+      </div>
+      <button class="btn lime wide" type="submit">Save goal</button>
+    </form>
+  </dialog>
+
+  <dialog id="action-dialog" class="sheet">
+    <div class="sheet-body" id="action-body"></div>
+  </dialog>
+
+  <dialog id="confirm-dialog" class="sheet">
+    <form class="sheet-body" method="dialog" id="confirm-form">
+      <h2 id="confirm-title">Are you sure?</h2>
+      <p class="muted" id="confirm-text"></p>
+      <div class="row-btns"><button type="button" class="btn dark" id="confirm-no">Cancel</button><button type="button" class="btn lime" id="confirm-yes">Confirm</button></div>
+    </form>
+  </dialog>
+
+  <input type="file" id="restore-file" accept=".json,application/json" hidden>
+  <div id="toast" class="toast" role="status"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
