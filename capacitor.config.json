@@ -5,7 +5,9 @@
   "backgroundColor": "#000000",
   "android": {
     "backgroundColor": "#000000",
-    "adjustMarginsForEdgeToEdge": "force"
+    "adjustMarginsForEdgeToEdge": "force",
+    "webContentsDebuggingEnabled": false,
+    "allowMixedContent": false
   },
   "plugins": {
     "CapacitorSQLite": {

@@ -4,11 +4,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
-  <meta name="description" content="Offline-first investment portfolio tracker">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Offline-first investment portfolio tracker by Germinate Tech">
   <title>Investment Tracker Pro</title>
+  <style>
+    html,body{background:#000;margin:0}
+    #loader{position:fixed;inset:0;z-index:999;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .45s ease;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+    #loader.hide{opacity:0;pointer-events:none}
+    #loader img{width:104px;height:104px;border-radius:26px;box-shadow:0 0 0 1px #1c1c1c,0 0 44px #c9f31d33;animation:ldpulse 1.8s ease-in-out infinite}
+    #loader b{color:#f2f2f2;font-size:18px;font-weight:700;letter-spacing:-.2px;margin-top:6px}
+    #loader small{color:#7d7d7d;font-size:12px;letter-spacing:.4px}
+    #loader .bar{width:120px;height:4px;border-radius:4px;background:#1c1c1c;overflow:hidden;margin-top:18px}
+    #loader .bar i{display:block;width:40%;height:100%;border-radius:4px;background:#c9f31d;animation:ldbar 1.2s ease-in-out infinite}
+    @keyframes ldbar{0%{transform:translateX(-110%)}100%{transform:translateX(300%)}}
+    @keyframes ldpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+  </style>
   <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
+  <div id="loader" role="status" aria-label="Loading"><img src="./loader-icon.png" alt=""><b>Investment Tracker Pro</b><small>Germinate Tech</small><div class="bar"><i></i></div></div>
   <div class="app">
     <main>
       <section id="view-home" class="view active"></section>
@@ -16,72 +30,72 @@
       <section id="view-activity" class="view"></section>
       <section id="view-insights" class="view"></section>
       <section id="view-profile" class="view"></section>
+      <section id="view-settings" class="view"></section>
     </main>
     <nav class="dock" id="dock" aria-label="Main"></nav>
   </div>
 
   <dialog id="holding-dialog" class="sheet">
     <form id="holding-form" class="sheet-body" method="dialog">
-      <div class="sheet-head"><h2 id="holding-title">Add investment</h2><button type="button" class="round-btn" data-close aria-label="Close" id="holding-close"></button></div>
+      <div class="sheet-head"><h2 id="holding-title"></h2><button type="button" class="round-btn" data-close aria-label="Close"></button></div>
       <input type="hidden" id="holding-id">
       <div class="form-grid">
-        <label class="full">Asset name<input id="asset-name" required placeholder="e.g. Apple Inc."></label>
-        <label>Symbol<input id="asset-symbol" placeholder="e.g. AAPL"></label>
-        <label>Category<select id="asset-category"><option>Stocks</option><option>Crypto</option><option>Gold</option><option>Real Estate</option><option>Custom</option></select></label>
-        <label>Quantity<input id="asset-quantity" type="number" inputmode="decimal" min="0" step="any" required placeholder="0"></label>
-        <label>Avg. buy price<input id="asset-buy-price" type="number" inputmode="decimal" min="0" step="any" required placeholder="0.00"></label>
-        <label>Current price<input id="asset-current-price" type="number" inputmode="decimal" min="0" step="any" required placeholder="0.00"></label>
-        <label>Currency<select id="asset-currency"></select></label>
-        <label class="full">Purchase date<input id="asset-date" type="date"></label>
-        <label class="full">Notes<textarea id="asset-notes" rows="2" placeholder="Optional"></textarea></label>
+        <label class="full"><span data-i18n="assetName"></span><input id="asset-name" required data-i18n-ph="phName"></label>
+        <label><span data-i18n="symbol"></span><input id="asset-symbol" placeholder="AAPL"></label>
+        <label><span data-i18n="category"></span><select id="asset-category"><option value="Stocks" data-i18n="cat_Stocks"></option><option value="Crypto" data-i18n="cat_Crypto"></option><option value="Gold" data-i18n="cat_Gold"></option><option value="Real Estate" data-i18n="cat_Real Estate"></option><option value="Custom" data-i18n="cat_Custom"></option></select></label>
+        <label><span data-i18n="quantity"></span><input id="asset-quantity" type="number" inputmode="decimal" min="0" step="any" required placeholder="0"></label>
+        <label><span data-i18n="buyPrice"></span><input id="asset-buy-price" type="number" inputmode="decimal" min="0" step="any" required placeholder="0.00"></label>
+        <label><span data-i18n="curPrice"></span><input id="asset-current-price" type="number" inputmode="decimal" min="0" step="any" required placeholder="0.00"></label>
+        <label><span data-i18n="currency"></span><select id="asset-currency"></select></label>
+        <label class="full"><span data-i18n="purchDate"></span><input id="asset-date" type="date"></label>
+        <label class="full"><span data-i18n="notes"></span><textarea id="asset-notes" rows="2" data-i18n-ph="optional"></textarea></label>
       </div>
-      <button class="btn lime wide" type="submit">Save investment</button>
+      <button class="btn lime wide" type="submit" data-i18n="saveInv"></button>
     </form>
   </dialog>
 
   <dialog id="tx-dialog" class="sheet">
     <form id="tx-form" class="sheet-body" method="dialog">
-      <div class="sheet-head"><h2>Add transaction</h2><button type="button" class="round-btn" data-close aria-label="Close" id="tx-close"></button></div>
+      <div class="sheet-head"><h2 data-i18n="addTx"></h2><button type="button" class="round-btn" data-close aria-label="Close"></button></div>
       <div class="form-grid">
-        <label>Type<select id="tx-type"><option>Buy</option><option>Sell</option><option>Dividend</option><option>Fee</option><option>Deposit</option><option>Withdrawal</option></select></label>
-        <label>Date<input id="tx-date" type="date" required></label>
-        <label class="full" id="tx-asset-wrap">Investment<select id="tx-asset"></select></label>
-        <label id="tx-cur-wrap" hidden>Currency<select id="tx-currency"></select></label>
-        <label id="tx-qty-wrap">Quantity<input id="tx-qty" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
-        <label id="tx-price-wrap"><span id="tx-price-label">Price per unit</span><input id="tx-price" type="number" inputmode="decimal" min="0" step="any" required></label>
-        <label class="full">Note<input id="tx-notes" placeholder="Optional"></label>
-        <label class="check full" id="tx-apply-wrap"><input id="tx-apply" type="checkbox" checked><span>Update the holding's quantity and average cost</span></label>
+        <label><span data-i18n="type"></span><select id="tx-type"><option value="Buy" data-i18n="tx_Buy"></option><option value="Sell" data-i18n="tx_Sell"></option><option value="Dividend" data-i18n="tx_Dividend"></option><option value="Fee" data-i18n="tx_Fee"></option><option value="Deposit" data-i18n="tx_Deposit"></option><option value="Withdrawal" data-i18n="tx_Withdrawal"></option></select></label>
+        <label><span data-i18n="date"></span><input id="tx-date" type="date" required></label>
+        <label class="full" id="tx-asset-wrap"><span data-i18n="investment"></span><select id="tx-asset"></select></label>
+        <label id="tx-cur-wrap" hidden><span data-i18n="currency"></span><select id="tx-currency"></select></label>
+        <label id="tx-qty-wrap"><span data-i18n="quantity"></span><input id="tx-qty" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+        <label id="tx-price-wrap"><span id="tx-price-label"></span><input id="tx-price" type="number" inputmode="decimal" min="0" step="any" required></label>
+        <label class="full"><span data-i18n="note"></span><input id="tx-notes" data-i18n-ph="optional"></label>
+        <label class="check full" id="tx-apply-wrap"><input id="tx-apply" type="checkbox" checked><span data-i18n="applyHold"></span></label>
       </div>
-      <button class="btn lime wide" type="submit">Save transaction</button>
+      <button class="btn lime wide" type="submit" data-i18n="saveTx"></button>
     </form>
   </dialog>
 
   <dialog id="goal-dialog" class="sheet">
     <form id="goal-form" class="sheet-body" method="dialog">
-      <div class="sheet-head"><h2>Create goal</h2><button type="button" class="round-btn" data-close aria-label="Close" id="goal-close"></button></div>
+      <div class="sheet-head"><h2 data-i18n="goalDlg"></h2><button type="button" class="round-btn" data-close aria-label="Close"></button></div>
       <div class="form-grid">
-        <label class="full">Goal name<input id="goal-name" required placeholder="e.g. Retirement fund"></label>
-        <label>Target amount<input id="goal-target" type="number" inputmode="decimal" min="0.01" step="any" required></label>
-        <label>Currency<select id="goal-currency"></select></label>
-        <label class="full">Target date<input id="goal-date" type="date"></label>
+        <label class="full"><span data-i18n="goalName"></span><input id="goal-name" required data-i18n-ph="phGoal"></label>
+        <label><span data-i18n="target"></span><input id="goal-target" type="number" inputmode="decimal" min="0.01" step="any" required></label>
+        <label><span data-i18n="currency"></span><select id="goal-currency"></select></label>
+        <label class="full"><span data-i18n="targetDate"></span><input id="goal-date" type="date"></label>
       </div>
-      <button class="btn lime wide" type="submit">Save goal</button>
+      <button class="btn lime wide" type="submit" data-i18n="saveGoal"></button>
     </form>
   </dialog>
 
-  <dialog id="action-dialog" class="sheet">
-    <div class="sheet-body" id="action-body"></div>
-  </dialog>
+  <dialog id="action-dialog" class="sheet"><div class="sheet-body" id="action-body"></div></dialog>
 
   <dialog id="confirm-dialog" class="sheet">
     <form class="sheet-body" method="dialog" id="confirm-form">
-      <h2 id="confirm-title">Are you sure?</h2>
+      <h2 id="confirm-title"></h2>
       <p class="muted" id="confirm-text"></p>
-      <div class="row-btns"><button type="button" class="btn dark" id="confirm-no">Cancel</button><button type="button" class="btn lime" id="confirm-yes">Confirm</button></div>
+      <div class="row-btns"><button type="button" class="btn dark" id="confirm-no" data-i18n="cancel"></button><button type="button" class="btn lime" id="confirm-yes"></button></div>
     </form>
   </dialog>
 
   <input type="file" id="restore-file" accept=".json,application/json" hidden>
+  <input type="file" id="photo-file" accept="image/*" hidden>
   <div id="toast" class="toast" role="status"></div>
   <script type="module" src="/src/main.js"></script>
 </body>

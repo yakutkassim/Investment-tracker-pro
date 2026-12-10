@@ -8,7 +8,8 @@
     "start": "vite --host 0.0.0.0",
     "build": "vite build",
     "cap:sync": "npx cap sync android",
-    "android": "npx cap open android"
+    "android": "npx cap open android",
+    "build:secure": "vite build && node scripts/obfuscate.mjs"
   },
   "dependencies": {
     "@capacitor-community/sqlite": "^7.0.0",
@@ -22,6 +23,7 @@
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",
     "@capacitor/cli": "^7.4.3",
-    "vite": "^6.3.5"
+    "vite": "^6.3.5",
+    "javascript-obfuscator": "^4.1.1"
   }
 }
