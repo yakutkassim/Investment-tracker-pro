@@ -8,6 +8,25 @@ import { icon } from './icons.js';
 import { lineChart, gauge, rings, compact } from './charts.js';
 import { DICT } from './i18n.js';
 
+
+/* ───────────── contact (Germinate Tech) ───────────── */
+const CONTACT_EMAIL = 'info.germtech@gmail.com';
+const CONTACT_WA = '255781861850';
+Object.assign(DICT.en, { contact: 'Contact us', contactNote: 'Questions or feedback? Tap below to reach Germinate Tech.', cEmail: 'Email', cWhats: 'WhatsApp' });
+Object.assign(DICT.sw, { contact: 'Wasiliana nasi', contactNote: 'Una swali au maoni? Bonyeza hapa chini kuwasiliana na Germinate Tech.', cEmail: 'Barua pepe', cWhats: 'WhatsApp' });
+const CIC = {
+  mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7.5 8.5 6 8.5-6"/></svg>',
+  wa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5l1.4-4.6A8.5 8.5 0 1 1 8.2 19z"/><path d="M9.2 8.6c-.3.8 0 1.9.9 3.1 1 1.3 2.2 2.1 3.2 2.3.9.1 1.5-.3 1.7-.9l-1.5-1-.9.6c-.7-.3-1.6-1.1-2-1.8l.6-.9-.9-1.6z"/></svg>',
+};
+const css = document.createElement('style');
+css.textContent = `.contact{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-top:10px;border:1px solid #262626;border-radius:20px;background:#0d0d0d;color:#fff;text-decoration:none}
+.contact .ci{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;background:#1f2a05;color:#c9f31d}
+.contact.wa .ci{background:#0e2a1a;color:#25d366}
+.contact .ci svg{width:20px;height:20px}
+.contact div{flex:1;min-width:0}.contact b{display:block;font-size:14px}.contact small{display:block;color:#8b8b8b;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.contact .go2{color:#8b8b8b;width:18px;height:18px;flex:none}.contact .go2 svg{width:18px;height:18px}`;
+document.head.appendChild(css);
+
 /* ───────────── helpers ───────────── */
 const $ = id => document.getElementById(id);
 const DB_NAME = 'investment_tracker_pro';
@@ -383,6 +402,12 @@ function viewSettings() {
     <div class="logo-card"><img src="${LOGO}" alt="Germinate Tech"></div>
     <b class="built">${tr('builtBy')}</b>
     <small class="muted">${tr('rights')}</small>
+  </article>
+  <article class="card">
+    ${head(CIC.mail, tr('contact'))}
+    <p class="note">${tr('contactNote')}</p>
+    <a class="contact" href="mailto:${CONTACT_EMAIL}"><span class="ci">${CIC.mail}</span><div><b>${tr('cEmail')}</b><small>${CONTACT_EMAIL}</small></div><span class="go2">${icon.arrow}</span></a>
+    <a class="contact wa" href="https://wa.me/${CONTACT_WA}" target="_blank" rel="noopener"><span class="ci">${CIC.wa}</span><div><b>${tr('cWhats')}</b><small>+${CONTACT_WA.replace(/^(\d{3})(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4')}</small></div><span class="go2">${icon.arrow}</span></a>
   </article>`;
 }
 
