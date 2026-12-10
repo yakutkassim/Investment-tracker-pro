@@ -6,10 +6,13 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 import { CapacitorSQLite, SQLiteConnection } from '@capacitor-community/sqlite';
 import { icon } from './icons.js';
 import { lineChart, gauge, rings, compact } from './charts.js';
+import { DICT } from './i18n.js';
 
 /* ───────────── helpers ───────────── */
 const $ = id => document.getElementById(id);
 const DB_NAME = 'investment_tracker_pro';
+const APP_VERSION = '1.0.0';
+const LOGO = new URL('./assets/germinate-logo.png', import.meta.url).href;
 const currencies = ['USD','TZS','EUR','GBP','JPY','CAD','AUD','CHF','CNY','KES','UGX','ZAR','NGN','AED','INR'];
 const sym = {USD:'$',TZS:'TSh ',EUR:'€',GBP:'£',JPY:'¥',CAD:'C$',AUD:'A$',CHF:'CHF ',CNY:'¥',KES:'KSh ',UGX:'USh ',ZAR:'R',NGN:'₦',AED:'AED ',INR:'₹'};
 const COLORS = ['#c9f31d','#ececec','#8a8a8a','#5d6b12','#4a4a4a'];
@@ -22,6 +25,10 @@ const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Ma
 const esc = (s = '') => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const base = () => state.settings.baseCurrency || 'USD';
 const symbol = c => sym[c] || `${c} `;
+const lang = () => (state.settings.lang === 'sw' ? 'sw' : 'en');
+const tr = (k, v = {}) => (DICT[lang()][k] ?? DICT.en[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => (v[x] ?? ''));
+const cn = c => tr('cat_' + c), tn = x => tr('tx_' + x);
+const locale = () => (lang() === 'sw' ? 'sw-TZ' : 'en-US');
 function money(n, c = base(), dec) {
   const v = Number(n || 0);
   const d = dec ?? (Math.abs(v) >= 1000 ? 0 : 2);
@@ -29,20 +36,25 @@ function money(n, c = base(), dec) {
 }
 const cmp = (v, c = base()) => compact(v, symbol(c).trim());
 const pct = (v, d = 2) => `${v >= 0 ? '+' : ''}${v.toFixed(d)}%`;
-const dayLabel = (s, o) => new Date(s + 'T00:00:00').toLocaleDateString('en-US', o);
+const dayLabel = (s, o) => new Date(s + 'T00:00:00').toLocaleDateString(locale(), o);
 let toastTimer;
 function notify(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400); }
 
 /* ───────────── state & storage ───────────── */
 let db = null;
 let state = fresh();
-function fresh() { return { holdings: [], transactions: [], goals: [], history: [], settings: { baseCurrency: 'USD', name: 'John', rates: {}, lastBackup: null } }; }
-function merge(saved) {
-  const s = fresh();
-  return { ...s, ...saved, settings: { ...s.settings, ...(saved.settings || {}), rates: { ...(saved.settings?.rates || {}) } },
-    holdings: saved.holdings || [], transactions: saved.transactions || [], goals: saved.goals || [], history: saved.history || [] };
+function fresh() {
+  return { holdings: [], transactions: [], goals: [], history: [],
+    settings: { baseCurrency: 'USD', name: '', nameSet: false, photo: '', lang: (navigator.language || '').toLowerCase().startsWith('sw') ? 'sw' : 'en', rates: {}, lastBackup: null } };
 }
-const ui = { view: 'home', range: '1W', perfSel: null, lineSel: null, breakTab: 'asset', breakSel: null, insTab: 'all', marketSel: null, search: '', cat: 'all', txFilter: 'all' };
+function merge(saved) {
+  const s = fresh(), ss = saved.settings || {};
+  const out = { ...s, ...saved, settings: { ...s.settings, ...ss, rates: { ...(ss.rates || {}) } },
+    holdings: saved.holdings || [], transactions: saved.transactions || [], goals: saved.goals || [], history: saved.history || [] };
+  if (!('nameSet' in ss)) { out.settings.nameSet = !!ss.name && ss.name !== 'John'; if (!out.settings.nameSet) out.settings.name = ''; }
+  return out;
+}
+const ui = { view: 'home', range: '1W', perfSel: null, lineSel: null, breakTab: 'asset', breakSel: null, insTab: 'all', marketSel: null, search: '', cat: 'all', txFilter: 'all', editName: false };
 
 async function initStorage() {
   if (Capacitor.isNativePlatform()) {
@@ -56,9 +68,9 @@ async function initStorage() {
       const res = await db.query('SELECT payload FROM app_state WHERE id=1');
       if (res.values?.length) state = merge(JSON.parse(res.values[0].payload));
       return;
-    } catch (e) { console.error('SQLite init failed, using localStorage', e); db = null; }
+    } catch (e) { db = null; }
   }
-  try { const saved = localStorage.getItem(DB_NAME); if (saved) state = merge(JSON.parse(saved)); } catch (e) { console.error(e); }
+  try { const saved = localStorage.getItem(DB_NAME); if (saved) state = merge(JSON.parse(saved)); } catch (e) { /* ignore */ }
 }
 async function persist() {
   snapshot();
@@ -66,7 +78,7 @@ async function persist() {
   try {
     if (db) await db.run('INSERT OR REPLACE INTO app_state (id,payload) VALUES (1,?)', [payload]);
     else localStorage.setItem(DB_NAME, payload);
-  } catch (e) { console.error(e); notify('Could not save data'); }
+  } catch (e) { notify(tr('nSaveFail')); }
 }
 
 /* ───────────── money model ───────────── */
@@ -138,17 +150,23 @@ function changes() {
   const p = (cur, old) => (old && old > 0 ? ((cur - old) / old) * 100 : 0);
   return { today: p(t.value, prev?.v), week: p(t.value, week) };
 }
+function niceMax2(v) { const e = Math.pow(10, Math.floor(Math.log10(v))), m = v / e; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 4 ? 4 : m <= 8 ? 8 : 10) * e; }
 
 /* ───────────── view builders ───────────── */
-const arrowBtn = (action, extra = '') => `<button class="go" data-action="${action}" ${extra} aria-label="Open">${icon.arrow}</button>`;
+const arrowBtn = action => `<button class="go" data-action="${action}" aria-label="Open">${icon.arrow}</button>`;
 const head = (ic, title, goAction) => `<div class="card-h"><span class="ico">${ic}</span><h3>${title}</h3>${goAction ? arrowBtn(goAction) : ''}</div>`;
 const empty = msg => `<div class="empty">${msg}</div>`;
 const seg = (items, cur, action) => `<div class="seg">${items.map(([k, l]) => `<button class="${k === cur ? 'on' : ''}" data-action="${action}" data-v="${k}">${l}</button>`).join('')}</div>`;
+const initial = () => esc((state.settings.name || 'U').trim().charAt(0).toUpperCase() || 'U');
+function avatar(cls = '', tag = 'span', attrs = '') {
+  const p = state.settings.photo;
+  return p ? `<${tag} class="avatar ${cls}" ${attrs}><img src="${p}" alt=""></${tag}>` : `<${tag} class="avatar ${cls}" ${attrs}>${initial()}</${tag}>`;
+}
 
 function viewHome() {
   const t = totals(), s = perfSeries(ui.range), vals = s.map(x => x.v);
   const known = vals.filter(v => v != null), max = Math.max(1, ...known);
-  const top = (() => { const m = niceMax2(max); return m; })();
+  const top = niceMax2(max);
   const sel = ui.perfSel ?? (known.length ? vals.lastIndexOf(known[known.length - 1]) : null);
   const ticks = [0, 1, 2, 3, 4].map(i => (top / 4) * i);
   const bars = s.map((x, i) => {
@@ -157,43 +175,42 @@ function viewHome() {
   }).join('');
   const cats = shareList(t), g = state.goals[0], lowShare = t.value ? ((t.byCat['Gold'] || 0) + (t.byCat['Real Estate'] || 0)) / t.value : 0;
   const gp = g ? goalPct(g, t) : null;
-  const lab = cats.slice(0, 3).map((c, i) => `<div><small>${esc(c.k)}</small><b><i style="background:${COLORS[i]}"></i>${Math.round(c.share * 100)}%</b></div>`).join('');
-  const name = esc(state.settings.name || 'there');
+  const lab = cats.slice(0, 3).map((c, i) => `<div><small>${esc(cn(c.k))}</small><b><i style="background:${COLORS[i]}"></i>${Math.round(c.share * 100)}%</b></div>`).join('');
+  const name = esc(state.settings.name || '') || tr('there');
   return `
-  <header class="hello"><h1>Hi, ${name}</h1><div class="hello-r"><button class="round-btn lime-ic" data-action="refresh" aria-label="Refresh">${icon.refresh}</button><button class="avatar" data-nav="profile" aria-label="Profile">${esc((state.settings.name || 'U').trim().charAt(0).toUpperCase() || 'U')}</button></div></header>
+  <header class="hello"><h1>${tr('hi', { name })}</h1><div class="hello-r"><button class="round-btn lime-ic" data-action="refresh" aria-label="Refresh">${icon.refresh}</button>${avatar('', 'button', 'data-nav="profile" aria-label="Profile"')}</div></header>
   <div class="chips">
-    <button class="chip lime" data-action="tx" data-v="Deposit">${icon.deposit}Deposit</button>
-    <button class="chip" data-action="tx" data-v="Withdrawal">${icon.withdraw}Withdraw</button>
-    <button class="chip" data-nav="insights">${icon.spark}AI Rebalance</button>
+    <button class="chip lime" data-action="tx" data-v="Deposit">${icon.deposit}${tr('deposit')}</button>
+    <button class="chip" data-action="tx" data-v="Withdrawal">${icon.withdraw}${tr('withdraw')}</button>
+    <button class="chip" data-nav="insights">${icon.spark}${tr('rebalance')}</button>
   </div>
   <article class="card">
-    ${head(icon.bars, 'Portfolio Performance', 'nav:portfolio')}
+    ${head(icon.bars, tr('perfTitle'), 'nav:portfolio')}
     <div class="row-between"><div class="big">${money(t.value)}</div>${seg(Object.keys(RANGES).map(k => [k, k]), ui.range, 'range')}</div>
-    ${t.missing.length ? `<p class="warn">No exchange rate for ${t.missing.join(', ')} — add it in Profile to include those holdings.</p>` : ''}
+    ${t.missing.length ? `<p class="warn">${tr('noRate', { c: t.missing.join(', ') })}</p>` : ''}
     <div class="perf">
       <div class="perf-grid">${ticks.map(v => `<span style="bottom:${(v / top) * 100}%"><b>${v ? cmp(v) : symbol(base()).trim() + '0'}</b></span>`).reverse().join('')}</div>
       <div class="perf-bars">${bars}</div>
     </div>
     <div class="perf-x">${s.map((x, i) => `<span class="${i === sel ? 'on' : ''}">${x.label}</span>`).join('')}</div>
-    ${known.length ? '' : empty('Add an investment to start tracking performance.')}
+    ${known.length ? '' : empty(tr('addToTrack'))}
   </article>
   <div class="grid2">
     <article class="card alloc">
-      ${head(icon.pie, 'Asset Allocation')}
+      ${head(icon.pie, tr('alloc'))}
       ${cats.length ? gauge(cats.map((c, i) => ({ share: c.share, color: COLORS[i % COLORS.length] }))) : gauge([])}
-      <div class="alloc-l">${lab || '<div><small>No assets</small><b>—</b></div>'}</div>
+      <div class="alloc-l">${lab || `<div><small>${tr('noAssets')}</small><b>—</b></div>`}</div>
     </article>
     <div class="stack">
-      <button class="card mini" data-action="${g ? 'nav:profile' : 'goal'}"><span class="ico">${icon.target}</span><div class="big">${gp == null ? '—' : Math.round(gp) + '%'}</div><small>${g ? 'Goal Progress' : 'Set a goal'}</small></button>
-      <article class="card mini"><span class="ico">${icon.shield}</span><div class="big">${t.value ? Math.round(lowShare * 100) + '%' : '—'}</div><small>Low Risk</small></article>
+      <button class="card mini" data-action="${g ? 'nav:profile' : 'goal'}"><span class="ico">${icon.target}</span><div class="big">${gp == null ? '—' : Math.round(gp) + '%'}</div><small>${g ? tr('goalProg') : tr('setGoal')}</small></button>
+      <article class="card mini"><span class="ico">${icon.shield}</span><div class="big">${t.value ? Math.round(lowShare * 100) + '%' : '—'}</div><small>${tr('lowRisk')}</small></article>
     </div>
   </div>`;
 }
-function niceMax2(v) { const e = Math.pow(10, Math.floor(Math.log10(v))), m = v / e; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 4 ? 4 : m <= 8 ? 8 : 10) * e; }
 
 function breakData(t) {
   if (ui.breakTab === 'currency') return Object.entries(t.byCur).map(([k, v]) => ({ k, v }));
-  if (ui.breakTab === 'category') return Object.entries(t.byCat).map(([k, v]) => ({ k, v }));
+  if (ui.breakTab === 'category') return Object.entries(t.byCat).map(([k, v]) => ({ k: cn(k), v }));
   return t.items.map(x => ({ k: x.h.symbol || x.h.name, v: x.v }));
 }
 function viewPortfolio() {
@@ -208,42 +225,42 @@ function viewPortfolio() {
   const top = niceMax2(Math.max(10, ...shares.map(x => x.p)));
   const bsel = ui.breakSel != null && ui.breakSel < shares.length ? ui.breakSel : 0;
   const bbars = shares.map((x, i) => `<button class="vbar ${i === bsel ? 'sel' : ''}" data-action="bsel" data-v="${i}"><div class="vb-col"><i style="height:${Math.max(4, (x.p / top) * 100)}%">${i === bsel ? `<em>${x.p.toFixed(0)}%</em>` : ''}</i></div><span>${esc(String(x.k).slice(0, 6))}</span></button>`).join('');
-  const txs = [...state.transactions].sort((a, b) => (b.date || '').localeCompare(a.date || '') || 0).slice(0, 3);
+  const txs = [...state.transactions].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 3);
   return `
-  <header class="page-h"><h1>Portfolio Overview</h1><button class="round-btn lime-ic" data-action="holding" aria-label="Add investment">${icon.plus}</button></header>
+  <header class="page-h"><h1>${tr('overview')}</h1><button class="round-btn lime-ic" data-action="holding" aria-label="Add">${icon.plus}</button></header>
   <article class="card">
-    <div class="row-between top"><div><small class="muted">Total Value</small><div class="big">${money(t.value)}</div></div>
-      <div class="pills"><span class="pill ${ch.today >= 0 ? 'up' : 'dn'}">${ch.today >= 0 ? '▲' : '▼'} ${pct(ch.today)}<small>Today</small></span><span class="pill ${ch.week >= 0 ? 'up' : 'dn'}">${ch.week >= 0 ? '▲' : '▼'} ${pct(ch.week)}<small>This Week</small></span></div></div>
-    <div class="legend"><span><i style="background:#c9f31d"></i>Value</span><span><i style="background:#f2f2f2"></i>Invested</span></div>
+    <div class="row-between top"><div><small class="muted">${tr('totalValue')}</small><div class="big">${money(t.value)}</div></div>
+      <div class="pills"><span class="pill ${ch.today >= 0 ? 'up' : 'dn'}">${ch.today >= 0 ? '▲' : '▼'} ${pct(ch.today)}<small>${tr('today')}</small></span><span class="pill ${ch.week >= 0 ? 'up' : 'dn'}">${ch.week >= 0 ? '▲' : '▼'} ${pct(ch.week)}<small>${tr('thisWeek')}</small></span></div></div>
+    <div class="legend"><span><i style="background:#c9f31d"></i>${tr('value')}</span><span><i style="background:#f2f2f2"></i>${tr('invested')}</span></div>
     <div class="chart" id="chart-ov">${chart}</div>
-    ${state.history.length ? '' : empty('Your value history builds up as you add and update investments.')}
+    ${state.history.length ? '' : empty(tr('historyHint'))}
   </article>
   <article class="card">
-    <div class="card-h"><span class="ico">${icon.pie}</span><h3>Breakdown</h3></div>
-    <div class="row-between">${seg([['asset', 'Asset'], ['category', 'Category'], ['currency', 'Currency']], ui.breakTab, 'btab')}</div>
-    ${shares.length ? `<div class="vbars">${bbars}</div>` : empty('Nothing to break down yet.')}
+    <div class="card-h"><span class="ico">${icon.pie}</span><h3>${tr('breakdown')}</h3></div>
+    <div class="row-between">${seg([['asset', tr('bAsset')], ['category', tr('bCategory')], ['currency', tr('bCurrency')]], ui.breakTab, 'btab')}</div>
+    ${shares.length ? `<div class="vbars">${bbars}</div>` : empty(tr('nothingBreak'))}
   </article>
   <article class="card">
-    ${head(icon.coins, 'Transactions', 'nav:activity')}
-    ${txs.length ? txs.map(txRow).join('') : empty('No transactions yet.')}
+    ${head(icon.coins, tr('transactions'), 'nav:activity')}
+    ${txs.length ? txs.map(txRow).join('') : empty(tr('noTx'))}
   </article>
-  <div class="sec-h"><h2>Holdings</h2><span class="muted">${state.holdings.length}</span></div>
-  <div class="filters"><input id="search" class="input" placeholder="Search assets" value="${esc(ui.search)}"><select id="cat" class="input">${['all', 'Stocks', 'Crypto', 'Gold', 'Real Estate', 'Custom'].map(c => `<option value="${c}" ${ui.cat === c ? 'selected' : ''}>${c === 'all' ? 'All' : c}</option>`).join('')}</select></div>
+  <div class="sec-h"><h2>${tr('holdings')}</h2><span class="muted">${state.holdings.length}</span></div>
+  <div class="filters"><input id="search" class="input" placeholder="${tr('searchAssets')}" value="${esc(ui.search)}"><select id="cat" class="input">${['all', 'Stocks', 'Crypto', 'Gold', 'Real Estate', 'Custom'].map(c => `<option value="${c}" ${ui.cat === c ? 'selected' : ''}>${c === 'all' ? tr('all') : cn(c)}</option>`).join('')}</select></div>
   <div id="holdings">${holdingsHtml()}</div>`;
 }
 function holdingsHtml() {
   const q = ui.search.toLowerCase();
   const list = state.holdings.filter(h => (ui.cat === 'all' || h.category === ui.cat) && `${h.name} ${h.symbol}`.toLowerCase().includes(q));
-  if (!list.length) return `<div class="card">${empty(state.holdings.length ? 'No matching investments.' : 'No holdings yet. Tap + to add your first investment.')}</div>`;
+  if (!list.length) return `<div class="card">${empty(state.holdings.length ? tr('noMatch') : tr('noHoldings'))}</div>`;
   return list.map(h => {
     const m = metrics(h);
-    return `<button class="card hold" data-action="hold" data-v="${h.id}"><span class="ico">${esc((h.symbol || h.name).slice(0, 2).toUpperCase())}</span><div class="hold-m"><b>${esc(h.name)}</b><small>${esc(h.category)} · ${num(h.quantity).toLocaleString()} @ ${cmp(h.currentPrice, h.currency)}</small></div><div class="hold-r"><b>${money(m.value, h.currency)}</b><small class="${m.pl >= 0 ? 'up' : 'dn'}">${pct(m.roi)}</small></div></button>`;
+    return `<button class="card hold" data-action="hold" data-v="${h.id}"><span class="ico">${esc((h.symbol || h.name).slice(0, 2).toUpperCase())}</span><div class="hold-m"><b>${esc(h.name)}</b><small>${esc(cn(h.category))} · ${num(h.quantity).toLocaleString()} @ ${cmp(h.currentPrice, h.currency)}</small></div><div class="hold-r"><b>${money(m.value, h.currency)}</b><small class="${m.pl >= 0 ? 'up' : 'dn'}">${pct(m.roi)}</small></div></button>`;
   }).join('');
 }
 const TX_IC = { Buy: 'buy', Sell: 'sell', Dividend: 'coins', Fee: 'fee', Deposit: 'deposit', Withdrawal: 'withdraw' };
 function txRow(x) {
   const h = state.holdings.find(y => y.id === x.holdingId), inflow = INFLOW.includes(x.type);
-  return `<button class="tx" data-action="txopen" data-v="${x.id}"><span class="ico">${icon[TX_IC[x.type]] || icon.coins}</span><div><b>${x.type === 'Withdrawal' ? 'Withdraw' : x.type}</b><small>${esc(h?.name || x.assetName || 'Cash')} · ${esc(x.date || '')}</small></div><span class="amt ${inflow ? 'up' : ''}">${inflow ? '+' : '−'}${money(txTotal(x), x.currency)}</span></button>`;
+  return `<button class="tx" data-action="txopen" data-v="${x.id}"><span class="ico">${icon[TX_IC[x.type]] || icon.coins}</span><div><b>${tn(x.type)}</b><small>${esc(h?.name || x.assetName || tr('cash'))} · ${esc(x.date || '')}</small></div><span class="amt ${inflow ? 'up' : ''}">${inflow ? '+' : '−'}${money(txTotal(x), x.currency)}</span></button>`;
 }
 function viewActivity() {
   const sell = {}, inc = {}, net = {};
@@ -258,99 +275,141 @@ function viewActivity() {
   const types = ['all', 'Buy', 'Sell', 'Dividend', 'Fee', 'Deposit', 'Withdrawal'];
   const list = [...state.transactions].filter(x => ui.txFilter === 'all' || x.type === ui.txFilter).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   return `
-  <header class="page-h"><h1>Activity</h1><button class="round-btn lime-ic" data-action="tx" data-v="Buy" aria-label="Add transaction">${icon.plus}</button></header>
+  <header class="page-h"><h1>${tr('activity')}</h1><button class="round-btn lime-ic" data-action="tx" data-v="Buy" aria-label="Add">${icon.plus}</button></header>
   <div class="grid2 even">
-    <article class="card mini"><span class="ico">${icon.trend}</span><div class="big sm">${pct(avg)}</div><small>Average ROI</small></article>
-    <article class="card mini"><span class="ico">${icon.coins}</span><div class="big sm">${fmtG(inc)}</div><small>Dividends</small></article>
-    <article class="card mini"><span class="ico">${icon.sell}</span><div class="big sm">${fmtG(sell)}</div><small>Sales</small></article>
-    <article class="card mini"><span class="ico">${icon.deposit}</span><div class="big sm">${fmtG(net)}</div><small>Net deposits</small></article>
+    <article class="card mini"><span class="ico">${icon.trend}</span><div class="big sm">${pct(avg)}</div><small>${tr('avgRoi')}</small></article>
+    <article class="card mini"><span class="ico">${icon.coins}</span><div class="big sm">${fmtG(inc)}</div><small>${tr('dividends')}</small></article>
+    <article class="card mini"><span class="ico">${icon.sell}</span><div class="big sm">${fmtG(sell)}</div><small>${tr('sales')}</small></article>
+    <article class="card mini"><span class="ico">${icon.deposit}</span><div class="big sm">${fmtG(net)}</div><small>${tr('netDeposits')}</small></article>
   </div>
-  <div class="chips scroll">${types.map(k => `<button class="chip sm ${ui.txFilter === k ? 'lime' : ''}" data-action="txf" data-v="${k}">${k === 'all' ? 'All' : k === 'Withdrawal' ? 'Withdraw' : k}</button>`).join('')}</div>
-  <article class="card">${list.length ? list.map(txRow).join('') : empty('No transactions yet. Tap + to record one.')}</article>`;
+  <div class="chips scroll">${types.map(k => `<button class="chip sm ${ui.txFilter === k ? 'lime' : ''}" data-action="txf" data-v="${k}">${k === 'all' ? tr('all') : tn(k)}</button>`).join('')}</div>
+  <article class="card">${list.length ? list.map(txRow).join('') : empty(tr('noTxAdd'))}</article>`;
 }
 
 function insightData() {
   const t = totals(), cats = shareList(t), alerts = [];
-  t.missing.forEach(c => alerts.push(`No exchange rate for ${c}. Add one in Profile so those holdings count in your total.`));
-  if (cats[0] && cats[0].share > 0.6 && t.items.length > 1) alerts.push(`${cats[0].k} makes up ${Math.round(cats[0].share * 100)}% of your portfolio. Spreading across more asset classes lowers concentration risk.`);
-  t.items.forEach(({ h }) => { const m = metrics(h); if (m.roi <= -10) alerts.push(`${h.name} is ${Math.abs(m.roi).toFixed(1)}% below your average cost.`); });
+  t.missing.forEach(c => alerts.push(tr('noRate', { c })));
+  if (cats[0] && cats[0].share > 0.6 && t.items.length > 1) alerts.push(tr('alConc', { c: cn(cats[0].k), p: Math.round(cats[0].share * 100) }));
+  t.items.forEach(({ h }) => { const m = metrics(h); if (m.roi <= -10) alerts.push(tr('alLoss', { n: h.name, p: Math.abs(m.roi).toFixed(1) })); });
   const lb = state.settings.lastBackup;
-  if (state.holdings.length && (!lb || (Date.now() - new Date(lb).getTime()) / 864e5 > 30)) alerts.push('You have no recent backup. Export one from Profile to keep your data safe.');
-  const tips = ['Update current prices regularly so your totals stay accurate.', 'Record each purchase as a transaction to keep your average cost correct.', 'Set a goal with a target date to see how far you have come.', 'Export a backup after big changes. Your data only lives on this phone.'];
-  const tip = tips[Math.floor(Date.now() / 864e5) % tips.length];
-  let reb = 'Add investments to get a rebalance suggestion.';
+  if (state.holdings.length && (!lb || (Date.now() - new Date(lb).getTime()) / 864e5 > 30)) alerts.push(tr('alBackup'));
+  const tip = tr(['tip1', 'tip2', 'tip3', 'tip4'][Math.floor(Date.now() / 864e5) % 4]);
+  let reb = tr('rebEmpty');
   if (cats.length) {
-    if (cats[0].share > 0.5 && cats.length > 1) { const move = (cats[0].share - 0.5) * t.value, to = cats[cats.length - 1].k; reb = `Move about ${money(move)} from ${cats[0].k} into ${to} to bring ${cats[0].k} down to 50%.`; }
-    else if (cats[0].share > 0.5) reb = `All of your portfolio is in ${cats[0].k}. Add a second asset class to spread risk.`;
-    else reb = 'Your mix is balanced. No changes needed right now.';
+    if (cats[0].share > 0.5 && cats.length > 1) reb = tr('rebMove', { amt: money((cats[0].share - 0.5) * t.value), from: cn(cats[0].k), to: cn(cats[cats.length - 1].k) });
+    else if (cats[0].share > 0.5) reb = tr('rebOne', { c: cn(cats[0].k) });
+    else reb = tr('rebOk');
   }
   return { t, cats, alerts, tip, reb };
 }
 function viewInsights() {
   const { t, cats, alerts, tip, reb } = insightData();
-  const ms = perfSeries('1W'), g = state.goals[0];
+  const ms = perfSeries('1W'), g = state.goals[0], rc = [COLORS[1], COLORS[0], COLORS[2]];
   const cards = [];
-  cards.push({ tab: 'tips', html: `<article class="card">${head(icon.spark, 'Suggested Rebalance', 'nav:portfolio')}${cats.length ? rings(cats.slice(0, 3).map((c, i) => ({ share: c.share, color: [COLORS[1], COLORS[0], COLORS[2]][i] }))) : rings([])}
-    <div class="legend c">${cats.slice(0, 3).map((c, i) => `<span><i style="background:${[COLORS[1], COLORS[0], COLORS[2]][i]}"></i>${esc(c.k)}</span>`).join('')}</div><p class="note">${reb}</p></article>` });
+  cards.push({ tab: 'tips', html: `<article class="card">${head(icon.spark, tr('sugReb'), 'nav:portfolio')}${rings(cats.slice(0, 3).map((c, i) => ({ share: c.share, color: rc[i] })))}
+    <div class="legend c">${cats.slice(0, 3).map((c, i) => `<span><i style="background:${rc[i]}"></i>${esc(cn(c.k))}</span>`).join('')}</div><p class="note">${reb}</p></article>` });
   const msel = ui.marketSel ?? 6;
-  cards.push({ tab: 'market', html: `<article class="card">${head(icon.chart, 'Market Update', 'nav:portfolio')}<div class="chart" id="chart-mk">${lineChart([{ values: ms.map(x => x.v), stroke: '#c9f31d', area: true, width: 2 }], { labels: ms.map(x => x.label), fmt: v => cmp(v), sel: msel, smooth: false, ticks: 3, id: 'mk', h: 170, bubble: v => `Value: ${cmp(v)}` })}</div></article>` });
-  cards.push({ tab: 'alerts', html: `<article class="card">${head(icon.bell, 'Alerts')}${alerts.length ? alerts.map(a => `<p class="alert">${esc(a)}</p>`).join('') : empty('No alerts. Your portfolio looks steady.')}</article>` });
-  cards.push({ tab: 'tips', html: `<article class="card">${head(icon.target, g ? esc(g.name) : 'Retirement Goal', 'nav:profile')}${g ? `<div class="goal-n"><b>${money(goalCurrent(g, t), g.currency)}</b><span class="muted">of ${money(g.target, g.currency)}</span></div><div class="meter"><i style="width:${goalPct(g, t)}%"></i></div><small class="muted">${goalPct(g, t).toFixed(1)}% reached${g.date ? ' · by ' + esc(g.date) : ''}</small>` : `<p class="note">Create a goal to see your progress here.</p><button class="btn lime" data-action="goal">Create goal</button>`}</article>` });
-  cards.push({ tab: 'tips', html: `<article class="card">${head(icon.bulb, 'Tip')}<p class="note">${tip}</p></article>` });
+  cards.push({ tab: 'market', html: `<article class="card">${head(icon.chart, tr('mktUpdate'), 'nav:portfolio')}<div class="chart" id="chart-mk">${lineChart([{ values: ms.map(x => x.v), stroke: '#c9f31d', area: true, width: 2 }], { labels: ms.map(x => x.label), fmt: v => cmp(v), sel: msel, smooth: false, ticks: 3, id: 'mk', h: 170, bubble: v => tr('valueLbl', { v: cmp(v) }) })}</div></article>` });
+  cards.push({ tab: 'alerts', html: `<article class="card">${head(icon.bell, tr('alerts'))}${alerts.length ? alerts.map(a => `<p class="alert">${esc(a)}</p>`).join('') : empty(tr('noAlerts'))}</article>` });
+  cards.push({ tab: 'tips', html: `<article class="card">${head(icon.target, g ? esc(g.name) : tr('retGoal'), 'nav:profile')}${g ? `<div class="goal-n"><b>${money(goalCurrent(g, t), g.currency)}</b><span class="muted">${tr('ofT', { t: money(g.target, g.currency) })}</span></div><div class="meter"><i style="width:${goalPct(g, t)}%"></i></div><small class="muted">${tr('reached', { p: goalPct(g, t).toFixed(1) })}${g.date ? ' · ' + tr('by', { d: esc(g.date) }) : ''}</small>` : `<p class="note">${tr('goalCreateNote')}</p><button class="btn lime" data-action="goal">${tr('createGoal')}</button>`}</article>` });
+  cards.push({ tab: 'tips', html: `<article class="card">${head(icon.bulb, tr('tip'))}<p class="note">${tip}</p></article>` });
   const count = k => cards.filter(c => c.tab === k).length;
-  const tabs = [['all', 'All', cards.length], ['market', 'Market', count('market')], ['alerts', 'Alerts', count('alerts')], ['tips', 'Tips', count('tips')]];
+  const tabs = [['all', tr('all'), cards.length], ['market', tr('tMarket'), count('market')], ['alerts', tr('tAlerts'), count('alerts')], ['tips', tr('tTips'), count('tips')]];
   const shown = cards.filter(c => ui.insTab === 'all' || c.tab === ui.insTab);
   return `
-  <header class="page-h"><h1>AI Insights</h1><div class="hello-r"><button class="round-btn" data-action="searchgo" aria-label="Search">${icon.search}</button><button class="round-btn lime-ic" data-action="refresh" aria-label="Refresh">${icon.refresh}</button></div></header>
-  <p class="muted sub">Calculated on this device from your own data.</p>
+  <header class="page-h"><h1>${tr('insights')}</h1><div class="hello-r"><button class="round-btn" data-action="searchgo" aria-label="Search">${icon.search}</button><button class="round-btn lime-ic" data-action="refresh" aria-label="Refresh">${icon.refresh}</button></div></header>
+  <p class="muted sub">${tr('calcLocal')}</p>
   <div class="chips scroll">${tabs.map(([k, l, n]) => `<button class="chip sm ${ui.insTab === k ? 'white' : ''}" data-action="itab" data-v="${k}">${l} (${n})</button>`).join('')}</div>
   ${shown.map(c => c.html).join('')}`;
 }
 
 function viewProfile() {
-  const t = totals(), cur = ccyInUse();
+  const t = totals(), cur = ccyInUse(), s = state.settings;
+  const editing = ui.editName || !s.nameSet;
   return `
-  <header class="page-h"><h1>Profile</h1></header>
-  <article class="card prof"><span class="avatar big">${esc((state.settings.name || 'U').trim().charAt(0).toUpperCase() || 'U')}</span><div><b>${esc(state.settings.name || 'Investor')}</b><small class="muted">Offline · data stays on this device</small></div></article>
-  <article class="card">
-    ${head(icon.user, 'Preferences')}
-    <label class="field">Display name<input class="input" id="pf-name" value="${esc(state.settings.name || '')}" maxlength="24"></label>
-    <label class="field">Main currency<select class="input" id="pf-base">${currencies.map(c => `<option ${c === base() ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+  <header class="page-h"><h1>${tr('profile')}</h1><button class="round-btn" data-nav="settings" aria-label="${tr('settings')}">${icon.gear}</button></header>
+  <article class="card prof-card">
+    <div class="photo-wrap">${avatar('big')}<button class="cam" data-action="photo" aria-label="${s.photo ? tr('photoChange') : tr('photoAdd')}">${icon.camera}</button></div>
+    ${s.photo ? `<button class="link" data-action="photorm">${tr('photoRemove')}</button>` : `<button class="link" data-action="photo">${tr('photoAdd')}</button>`}
+    ${editing
+      ? `<div class="name-edit"><input class="input" id="pf-name" value="${esc(s.name || '')}" placeholder="${tr('enterName')}" maxlength="24" autocomplete="off"><div class="row-btns"><button class="btn lime" data-action="namesave">${icon.check}${tr('save')}</button>${s.nameSet ? `<button class="btn dark" data-action="namecancel">${tr('cancel')}</button>` : ''}</div></div>`
+      : `<div class="name-row"><div><b>${esc(s.name)}</b><small class="muted">${tr('offlineNote')}</small></div><button class="btn dark sm" data-action="nameedit">${icon.edit}${tr('edit')}</button></div>`}
   </article>
   <article class="card">
-    ${head(icon.coins, 'Exchange rates')}
-    ${cur.length ? cur.map(c => `<label class="field">1 ${c} = ? ${base()}<input class="input" data-rate="${c}" type="number" inputmode="decimal" step="any" min="0" placeholder="e.g. 1.08" value="${state.settings.rates?.[c] ?? ''}"></label>`).join('') : `<p class="note">Rates appear here when you hold assets in a currency other than ${base()}.</p>`}
+    ${head(icon.user, tr('pref'))}
+    <label class="field">${tr('mainCur')}<select class="input" id="pf-base">${currencies.map(c => `<option ${c === base() ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
   </article>
   <article class="card">
-    ${head(icon.target, 'Goals')}
-    ${state.goals.length ? state.goals.map(g => `<button class="goal" data-action="goalopen" data-v="${g.id}"><div class="row-between"><b>${esc(g.name)}</b><span class="muted">${goalPct(g, t).toFixed(0)}%</span></div><div class="meter"><i style="width:${goalPct(g, t)}%"></i></div><small class="muted">${money(goalCurrent(g, t), g.currency)} of ${money(g.target, g.currency)}${g.date ? ' · ' + esc(g.date) : ''}</small></button>`).join('') : empty('No goals yet.')}
-    <button class="btn dark wide" data-action="goal">${icon.plus}Create goal</button>
+    ${head(icon.coins, tr('rates'))}
+    ${cur.length ? cur.map(c => `<label class="field">${tr('rateLbl', { c, b: base() })}<input class="input" data-rate="${c}" type="number" inputmode="decimal" step="any" min="0" placeholder="e.g. 1.08" value="${state.settings.rates?.[c] ?? ''}"></label>`).join('') : `<p class="note">${tr('rateHint', { b: base() })}</p>`}
   </article>
   <article class="card">
-    ${head(icon.download, 'Backup & restore')}
-    <p class="note">Export a JSON copy of your holdings, transactions, goals and settings. Restoring replaces current data.${state.settings.lastBackup ? ` Last backup: ${esc(dayLabel(state.settings.lastBackup.slice(0, 10), { month: 'short', day: 'numeric', year: 'numeric' }))}.` : ''}</p>
-    <div class="row-btns"><button class="btn lime" data-action="export">${icon.download}Export</button><button class="btn dark" data-action="restore">${icon.upload}Restore</button></div>
+    ${head(icon.target, tr('goals'))}
+    ${state.goals.length ? state.goals.map(g => `<button class="goal" data-action="goalopen" data-v="${g.id}"><div class="row-between"><b>${esc(g.name)}</b><span class="muted">${goalPct(g, t).toFixed(0)}%</span></div><div class="meter"><i style="width:${goalPct(g, t)}%"></i></div><small class="muted">${money(goalCurrent(g, t), g.currency)} ${tr('ofT', { t: money(g.target, g.currency) })}${g.date ? ' · ' + esc(g.date) : ''}</small></button>`).join('') : empty(tr('noGoals'))}
+    <button class="btn dark wide" data-action="goal">${icon.plus}${tr('createGoal')}</button>
   </article>
-  <button class="btn danger wide" data-action="erase">${icon.erase}Erase all data</button>`;
+  <article class="card">
+    ${head(icon.download, tr('backup'))}
+    <p class="note">${tr('backupNote')}${s.lastBackup ? ' ' + tr('lastBackup', { d: esc(dayLabel(s.lastBackup.slice(0, 10), { month: 'short', day: 'numeric', year: 'numeric' })) }) : ''}</p>
+    <div class="row-btns"><button class="btn lime" data-action="export">${icon.download}${tr('export')}</button><button class="btn dark" data-action="restore">${icon.upload}${tr('restore')}</button></div>
+  </article>
+  <button class="btn danger wide" data-action="erase">${icon.erase}${tr('erase')}</button>`;
+}
+
+function viewSettings() {
+  const list = (keys, ic) => keys.map(k => `<li><span class="li-ic">${ic}</span><span>${tr(k)}</span></li>`).join('');
+  return `
+  <header class="page-h"><div class="hello-r"><button class="round-btn" data-nav="profile" aria-label="Back">${icon.back}</button><h1>${tr('settings')}</h1></div></header>
+  <article class="card">
+    ${head(icon.globe, tr('language'))}
+    <p class="note">${tr('langNote')}</p>
+    ${seg([['en', 'English'], ['sw', 'Kiswahili']], lang(), 'lang')}
+  </article>
+  <article class="card">
+    ${head(icon.info, tr('aboutApp'))}
+    <div class="about-top"><img class="app-ic" src="${new URL('./assets/app-icon.png', import.meta.url).href}" alt=""><div><b>Investment Tracker Pro</b><small class="muted">${tr('version', { v: APP_VERSION })}</small></div></div>
+    <p class="note">${tr('aboutText')}</p>
+  </article>
+  <article class="card">
+    ${head(icon.book, tr('howTo'))}
+    <ol class="steps">${['use1', 'use2', 'use3', 'use4', 'use5'].map(k => `<li>${tr(k)}</li>`).join('')}</ol>
+  </article>
+  <article class="card">
+    ${head(icon.lock, tr('security'))}
+    <ul class="bul">${list(['sec1', 'sec2', 'sec3', 'sec4'], icon.check)}</ul>
+  </article>
+  <article class="card dev">
+    ${head(icon.user, tr('developer'))}
+    <div class="logo-card"><img src="${LOGO}" alt="Germinate Tech"></div>
+    <b class="built">${tr('builtBy')}</b>
+    <small class="muted">${tr('rights')}</small>
+  </article>`;
 }
 
 /* ───────────── render ───────────── */
 const NAV = [['home', 'home'], ['portfolio', 'bars'], ['activity', 'trend'], ['insights', 'doc'], ['profile', 'user']];
 const NAMES = { home: 'Home', portfolio: 'Portfolio', activity: 'Activity', insights: 'Insights', profile: 'Profile' };
+function applyI18n() {
+  document.documentElement.lang = lang();
+  document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = tr(e.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(e => { e.placeholder = tr(e.dataset.i18nPh); });
+}
 function render() {
-  const fn = { home: viewHome, portfolio: viewPortfolio, activity: viewActivity, insights: viewInsights, profile: viewProfile }[ui.view];
+  const fn = { home: viewHome, portfolio: viewPortfolio, activity: viewActivity, insights: viewInsights, profile: viewProfile, settings: viewSettings }[ui.view];
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${ui.view}`));
   $(`view-${ui.view}`).innerHTML = fn();
-  $('dock').innerHTML = NAV.map(([k, ic]) => `<button class="${k === ui.view ? 'on' : ''}" data-nav="${k}" aria-label="${NAMES[k]}" ${k === ui.view ? 'aria-current="page"' : ''}>${icon[ic]}</button>`).join('');
+  const act = ui.view === 'settings' ? 'profile' : ui.view;
+  $('dock').innerHTML = NAV.map(([k, ic]) => `<button class="${k === act ? 'on' : ''}" data-nav="${k}" aria-label="${NAMES[k]}" ${k === act ? 'aria-current="page"' : ''}>${icon[ic]}</button>`).join('');
   document.querySelectorAll('[data-close]').forEach(b => { if (!b.innerHTML) b.innerHTML = icon.close; });
+  applyI18n();
 }
-function go(view) { ui.view = view; ui.perfSel = null; render(); window.scrollTo(0, 0); }
+function go(view) { ui.view = view; ui.perfSel = null; if (view !== 'profile') ui.editName = false; render(); window.scrollTo(0, 0); }
 
 /* ───────────── dialogs ───────────── */
 function currencyOptions(sel, selected) { sel.innerHTML = currencies.map(c => `<option value="${c}" ${c === selected ? 'selected' : ''}>${c} (${symbol(c).trim()})</option>`).join(''); }
-function confirmBox(title, text, yes = 'Confirm') {
+function confirmBox(title, text, yes) {
   return new Promise(res => {
-    $('confirm-title').textContent = title; $('confirm-text').textContent = text; $('confirm-yes').textContent = yes;
+    $('confirm-title').textContent = title; $('confirm-text').textContent = text; $('confirm-yes').textContent = yes || tr('confirm');
     const d = $('confirm-dialog'); let done = false;
     const end = v => { if (done) return; done = true; d.close(); res(v); };
     $('confirm-yes').onclick = () => end(true); $('confirm-no').onclick = () => end(false); d.onclose = () => end(false);
@@ -359,12 +418,12 @@ function confirmBox(title, text, yes = 'Confirm') {
 }
 function actionSheet(title, actions) {
   $('action-body').innerHTML = `<div class="sheet-head"><h2>${esc(title)}</h2><button class="round-btn" data-close aria-label="Close">${icon.close}</button></div>${actions.map((a, i) => `<button class="btn ${a.cls || 'dark'} wide" data-act="${i}">${a.icon || ''}${a.label}</button>`).join('')}`;
-  $('action-body').querySelectorAll('[data-act]').forEach(b => b.onclick = () => { $('action-dialog').close(); actions[b.dataset.act].run(); });
+  $('action-body').querySelectorAll('[data-act]').forEach(b => { b.onclick = () => { $('action-dialog').close(); actions[b.dataset.act].run(); }; });
   $('action-body').querySelector('[data-close]').onclick = () => $('action-dialog').close();
   $('action-dialog').showModal();
 }
 function openHolding(h = null) {
-  $('holding-form').reset(); $('holding-id').value = h?.id || ''; $('holding-title').textContent = h ? 'Edit investment' : 'Add investment';
+  $('holding-form').reset(); $('holding-id').value = h?.id || ''; $('holding-title').textContent = h ? tr('editInv') : tr('addInv');
   $('asset-name').value = h?.name || ''; $('asset-symbol').value = h?.symbol || ''; $('asset-category').value = h?.category || 'Stocks';
   $('asset-quantity').value = h?.quantity ?? ''; $('asset-buy-price').value = h?.buyPrice ?? ''; $('asset-current-price').value = h?.currentPrice ?? '';
   $('asset-notes').value = h?.notes || ''; $('asset-date').value = h?.date || today(); currencyOptions($('asset-currency'), h?.currency || base());
@@ -372,17 +431,16 @@ function openHolding(h = null) {
 }
 function syncTx() {
   const type = $('tx-type').value, trade = type === 'Buy' || type === 'Sell', cash = type === 'Deposit' || type === 'Withdrawal';
-  $('tx-qty-wrap').hidden = !trade; $('tx-apply-wrap').hidden = !trade; $('tx-price-label').textContent = trade ? 'Price per unit' : 'Amount';
+  $('tx-qty-wrap').hidden = !trade; $('tx-apply-wrap').hidden = !trade; $('tx-price-label').textContent = trade ? tr('pricePerUnit') : tr('amount');
   const opts = state.holdings.map(h => `<option value="${h.id}">${esc(h.name)} (${h.currency})</option>`);
   const keep = $('tx-asset').value;
-  $('tx-asset').innerHTML = (cash ? [`<option value="">Cash / account</option>`] : []).concat(opts).join('');
+  $('tx-asset').innerHTML = (cash ? [`<option value="">${tr('cashAcc')}</option>`] : []).concat(opts).join('');
   if ([...$('tx-asset').options].some(o => o.value === keep)) $('tx-asset').value = keep;
-  const noAsset = !$('tx-asset').value;
-  $('tx-cur-wrap').hidden = !noAsset; $('tx-qty').required = trade;
+  $('tx-cur-wrap').hidden = !!$('tx-asset').value; $('tx-qty').required = trade;
 }
 function openTx(type = 'Buy') {
   const cashOnly = type === 'Deposit' || type === 'Withdrawal';
-  if (!state.holdings.length && !cashOnly) { notify('Add an investment first'); return; }
+  if (!state.holdings.length && !cashOnly) { notify(tr('nAddFirst')); return; }
   $('tx-form').reset(); $('tx-type').value = type; $('tx-date').value = today(); $('tx-qty').value = '0'; $('tx-apply').checked = true;
   currencyOptions($('tx-currency'), base()); syncTx(); $('tx-dialog').showModal();
 }
@@ -390,31 +448,43 @@ function openGoal() { $('goal-form').reset(); currencyOptions($('goal-currency')
 
 /* ───────────── actions ───────────── */
 async function removeHolding(id) {
-  if (!await confirmBox('Delete investment?', 'This also removes its transactions.', 'Delete')) return;
-  state.holdings = state.holdings.filter(h => h.id !== id); state.transactions = state.transactions.filter(t => t.holdingId !== id);
-  await persist(); render(); notify('Investment deleted');
+  if (!await confirmBox(tr('cDelInv'), tr('cDelInvT'), tr('delete'))) return;
+  state.holdings = state.holdings.filter(h => h.id !== id); state.transactions = state.transactions.filter(x => x.holdingId !== id);
+  await persist(); render(); notify(tr('nDeleted'));
 }
 async function exportBackup() {
-  const json = JSON.stringify({ app: 'Investment Tracker Pro', schemaVersion: 2, exportedAt: new Date().toISOString(), ...state }, null, 2);
+  const json = JSON.stringify({ app: 'Investment Tracker Pro', schemaVersion: 3, exportedAt: new Date().toISOString(), ...state }, null, 2);
   const filename = `investment-tracker-backup-${today()}.json`;
   try {
     if (Capacitor.isNativePlatform()) {
       const saved = await Filesystem.writeFile({ path: filename, data: json, directory: Directory.Cache, encoding: 'utf8' });
-      await Share.share({ title: 'Investment Tracker Pro backup', text: 'Keep this backup file safe.', url: saved.uri, dialogTitle: 'Save or share backup' });
+      await Share.share({ title: 'Investment Tracker Pro', url: saved.uri, dialogTitle: tr('backup') });
     } else {
       const url = URL.createObjectURL(new Blob([json], { type: 'application/json' })), a = document.createElement('a');
       a.href = url; a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
-    state.settings.lastBackup = new Date().toISOString(); await persist(); render(); notify('Backup ready');
-  } catch (e) { console.error(e); if (!String(e?.message || e).toLowerCase().includes('cancel')) notify('Backup failed. Try again.'); }
+    state.settings.lastBackup = new Date().toISOString(); await persist(); render(); notify(tr('nBackup'));
+  } catch (e) { if (!String(e?.message || e).toLowerCase().includes('cancel')) notify(tr('nBackupFail')); }
 }
 async function restoreBackup(file) {
   try {
     const data = JSON.parse(await file.text());
     if (data.app !== 'Investment Tracker Pro' || !Array.isArray(data.holdings) || !Array.isArray(data.transactions) || !Array.isArray(data.goals)) throw new Error('Invalid backup');
-    if (!await confirmBox('Restore backup?', 'Your current data will be replaced.', 'Restore')) return;
-    state = merge(data); await persist(); render(); notify('Backup restored');
-  } catch (e) { console.error(e); notify('Invalid backup file'); }
+    if (!await confirmBox(tr('cRestore'), tr('cRestoreT'), tr('restore'))) return;
+    state = merge(data); await persist(); render(); notify(tr('nRestored'));
+  } catch (e) { notify(tr('nBadBackup')); }
+}
+async function setPhoto(file) {
+  let url;
+  try {
+    url = URL.createObjectURL(file);
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
+    const m = Math.min(img.width, img.height);
+    c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, S, S);
+    state.settings.photo = c.toDataURL('image/jpeg', 0.85);
+    await persist(); render(); notify(tr('nPhoto'));
+  } catch (e) { notify(tr('nPhotoFail')); } finally { if (url) URL.revokeObjectURL(url); }
 }
 
 document.addEventListener('click', async e => {
@@ -431,23 +501,34 @@ document.addEventListener('click', async e => {
     case 'bsel': ui.breakSel = Number(v); render(); break;
     case 'itab': ui.insTab = v; render(); break;
     case 'txf': ui.txFilter = v; render(); break;
-    case 'refresh': await persist(); render(); notify('Updated'); break;
+    case 'lang': state.settings.lang = v; await persist(); render(); break;
+    case 'refresh': await persist(); render(); notify(tr('nUpdated')); break;
     case 'searchgo': go('portfolio'); setTimeout(() => $('search')?.focus(), 50); break;
     case 'holding': openHolding(); break;
     case 'tx': openTx(v); break;
     case 'goal': openGoal(); break;
+    case 'photo': $('photo-file').click(); break;
+    case 'photorm': state.settings.photo = ''; await persist(); render(); notify(tr('nPhotoRm')); break;
+    case 'nameedit': ui.editName = true; render(); setTimeout(() => $('pf-name')?.focus(), 50); break;
+    case 'namecancel': ui.editName = false; render(); break;
+    case 'namesave': {
+      const name = ($('pf-name')?.value || '').trim();
+      if (!name) { notify(tr('nName')); break; }
+      state.settings.name = name; state.settings.nameSet = true; ui.editName = false;
+      await persist(); render(); notify(tr('nNameSaved')); break;
+    }
     case 'hold': { const h = state.holdings.find(x => x.id === v); if (!h) break;
       actionSheet(h.name, [
-        { label: 'Edit investment', icon: icon.edit, run: () => openHolding(h) },
-        { label: 'Add transaction', icon: icon.plus, run: () => openTx('Buy') },
-        { label: 'Delete', icon: icon.trash, cls: 'danger', run: () => removeHolding(h.id) }]); break; }
+        { label: tr('editInvAct'), icon: icon.edit, run: () => openHolding(h) },
+        { label: tr('addTxAct'), icon: icon.plus, run: () => openTx('Buy') },
+        { label: tr('delete'), icon: icon.trash, cls: 'danger', run: () => removeHolding(h.id) }]); break; }
     case 'txopen': { const x = state.transactions.find(y => y.id === v); if (!x) break;
-      actionSheet(`${x.type} · ${money(txTotal(x), x.currency)}`, [{ label: 'Delete transaction', icon: icon.trash, cls: 'danger', run: async () => {
-        if (await confirmBox('Delete transaction?', 'The holding is not changed by deleting this record.', 'Delete')) { state.transactions = state.transactions.filter(y => y.id !== v); await persist(); render(); notify('Transaction deleted'); } } }]); break; }
-    case 'goalopen': actionSheet('Goal', [{ label: 'Delete goal', icon: icon.trash, cls: 'danger', run: async () => { state.goals = state.goals.filter(g => g.id !== v); await persist(); render(); notify('Goal deleted'); } }]); break;
+      actionSheet(`${tn(x.type)} · ${money(txTotal(x), x.currency)}`, [{ label: tr('delTxAct'), icon: icon.trash, cls: 'danger', run: async () => {
+        if (await confirmBox(tr('cDelTx'), tr('cDelTxT'), tr('delete'))) { state.transactions = state.transactions.filter(y => y.id !== v); await persist(); render(); notify(tr('nTxDel')); } } }]); break; }
+    case 'goalopen': actionSheet(tr('goal'), [{ label: tr('delGoalAct'), icon: icon.trash, cls: 'danger', run: async () => { state.goals = state.goals.filter(g => g.id !== v); await persist(); render(); notify(tr('nGoalDel')); } }]); break;
     case 'export': exportBackup(); break;
     case 'restore': $('restore-file').click(); break;
-    case 'erase': if (await confirmBox('Erase all data?', 'This removes every holding, transaction and goal on this device.', 'Erase')) { const n = state.settings.name; state = fresh(); state.settings.name = n; await persist(); render(); notify('All data erased'); } break;
+    case 'erase': if (await confirmBox(tr('cErase'), tr('cEraseT'), tr('erase'))) { const keep = { ...state.settings }; state = fresh(); state.settings = { ...state.settings, name: keep.name, nameSet: keep.nameSet, photo: keep.photo, lang: keep.lang }; await persist(); render(); notify(tr('nErased')); } break;
   }
 });
 
@@ -466,46 +547,60 @@ document.addEventListener('input', e => {
 document.addEventListener('change', async e => {
   const t = e.target;
   if (t.id === 'cat') { ui.cat = t.value; $('holdings').innerHTML = holdingsHtml(); }
-  else if (t.id === 'pf-name') { state.settings.name = t.value.trim() || 'John'; await persist(); render(); notify('Saved'); }
-  else if (t.id === 'pf-base') { state.settings.baseCurrency = t.value; state.history = []; await persist(); render(); notify(`Main currency: ${t.value}. Value history restarted.`); }
-  else if (t.dataset.rate) { const r = num(t.value); if (r > 0) state.settings.rates[t.dataset.rate] = r; else delete state.settings.rates[t.dataset.rate]; state.history = state.history.slice(0, -1); await persist(); render(); notify('Rate saved'); }
+  else if (t.id === 'pf-base') { state.settings.baseCurrency = t.value; state.history = []; await persist(); render(); notify(tr('nBase', { c: t.value })); }
+  else if (t.dataset.rate) { const r = num(t.value); if (r > 0) state.settings.rates[t.dataset.rate] = r; else delete state.settings.rates[t.dataset.rate]; state.history = state.history.slice(0, -1); await persist(); render(); notify(tr('nRate')); }
   else if (t.id === 'tx-type' || t.id === 'tx-asset') syncTx();
 });
 $('restore-file').onchange = e => { if (e.target.files[0]) restoreBackup(e.target.files[0]); e.target.value = ''; };
+$('photo-file').onchange = e => { if (e.target.files[0]) setPhoto(e.target.files[0]); e.target.value = ''; };
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog')?.close()));
 
 $('holding-form').onsubmit = async e => {
   e.preventDefault();
   const id = $('holding-id').value;
   const h = { id: id || uid(), name: $('asset-name').value.trim(), symbol: $('asset-symbol').value.trim().toUpperCase(), category: $('asset-category').value, quantity: num($('asset-quantity').value), buyPrice: num($('asset-buy-price').value), currentPrice: num($('asset-current-price').value), currency: $('asset-currency').value, date: $('asset-date').value, notes: $('asset-notes').value.trim(), updatedAt: new Date().toISOString() };
-  if (!h.name || h.quantity <= 0) { notify('Enter a name and a quantity above zero'); return; }
+  if (!h.name || h.quantity <= 0) { notify(tr('nNameQty')); return; }
   const i = state.holdings.findIndex(x => x.id === id);
   if (i >= 0) state.holdings[i] = h; else state.holdings.push(h);
-  await persist(); $('holding-dialog').close(); render(); notify(id ? 'Investment updated' : 'Investment added');
+  await persist(); $('holding-dialog').close(); render(); notify(id ? tr('nInvUpd') : tr('nInvAdd'));
 };
 $('tx-form').onsubmit = async e => {
   e.preventDefault();
   const type = $('tx-type').value, q = num($('tx-qty').value), price = num($('tx-price').value), hid = $('tx-asset').value;
   const h = state.holdings.find(x => x.id === hid), trade = type === 'Buy' || type === 'Sell';
-  if (price < 0 || q < 0 || (trade && q <= 0)) { notify('Enter valid amounts'); return; }
-  if (trade && !h) { notify('Choose an investment'); return; }
+  if (price < 0 || q < 0 || (trade && q <= 0)) { notify(tr('nValid')); return; }
+  if (trade && !h) { notify(tr('nChoose')); return; }
   if (trade && $('tx-apply').checked) {
     const q0 = num(h.quantity);
-    if (type === 'Sell') { if (q > q0 + 1e-9) { notify(`You only hold ${q0.toLocaleString()} units`); return; } h.quantity = Math.max(0, q0 - q); }
+    if (type === 'Sell') { if (q > q0 + 1e-9) { notify(tr('nOnly', { q: q0.toLocaleString() })); return; } h.quantity = Math.max(0, q0 - q); }
     else { h.buyPrice = (q0 * num(h.buyPrice) + q * price) / (q0 + q); h.quantity = q0 + q; }
     h.updatedAt = new Date().toISOString();
   }
   state.transactions.push({ id: uid(), holdingId: h?.id || '', assetName: h?.name || '', type, date: $('tx-date').value || today(), quantity: trade ? q : 0, price, currency: h ? h.currency : $('tx-currency').value, notes: $('tx-notes').value.trim() });
-  await persist(); $('tx-dialog').close(); render(); notify('Transaction saved');
+  await persist(); $('tx-dialog').close(); render(); notify(tr('nTxSaved'));
 };
 $('goal-form').onsubmit = async e => {
   e.preventDefault();
   const g = { id: uid(), name: $('goal-name').value.trim(), target: num($('goal-target').value), currency: $('goal-currency').value, date: $('goal-date').value };
-  if (!g.name || g.target <= 0) { notify('Enter a goal name and target'); return; }
-  state.goals.push(g); await persist(); $('goal-dialog').close(); render(); notify('Goal created');
+  if (!g.name || g.target <= 0) { notify(tr('nGoalIn')); return; }
+  state.goals.push(g); await persist(); $('goal-dialog').close(); render(); notify(tr('nGoalMade'));
 };
 
+/* ───────────── copy / selection protection ───────────── */
+const inField = e => !!((e.target.nodeType === 1 ? e.target : e.target.parentElement)?.closest('input,textarea'));
+document.addEventListener('contextmenu', e => { if (!inField(e)) e.preventDefault(); });
+document.addEventListener('selectstart', e => { if (!inField(e)) e.preventDefault(); });
+['copy', 'cut'].forEach(ev => document.addEventListener(ev, e => { if (!inField(e)) e.preventDefault(); }));
+document.addEventListener('dragstart', e => e.preventDefault());
+
 /* ───────────── start ───────────── */
+const T0 = performance.now();
+async function hideLoader() {
+  const l = $('loader'); if (!l) return;
+  const wait = Math.max(0, 1100 - (performance.now() - T0));
+  await new Promise(r => setTimeout(r, wait));
+  l.classList.add('hide'); setTimeout(() => l.remove(), 500);
+}
 async function start() {
   if (Capacitor.isNativePlatform()) {
     try { await StatusBar.setStyle({ style: Style.Dark }); await StatusBar.setBackgroundColor({ color: '#000000' }); } catch (e) { /* not critical */ }
@@ -513,5 +608,6 @@ async function start() {
   await initStorage();
   await persist();
   render();
+  await hideLoader();
 }
-start().catch(e => { console.error(e); notify('App could not start'); });
+start().catch(() => { notify(tr('nStart')); $('loader')?.remove(); });
