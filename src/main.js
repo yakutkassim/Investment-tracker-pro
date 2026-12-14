@@ -618,6 +618,32 @@ document.addEventListener('selectstart', e => { if (!inField(e)) e.preventDefaul
 ['copy', 'cut'].forEach(ev => document.addEventListener(ev, e => { if (!inField(e)) e.preventDefault(); }));
 document.addEventListener('dragstart', e => e.preventDefault());
 
+/* ───────────── on-screen keyboard handling ───────────── */
+const kbStyle = document.createElement('style');
+kbStyle.textContent = `dialog.sheet{margin-bottom:var(--kb,0px)!important}
+.sheet-body{max-height:calc(90dvh - var(--kb,0px))!important}
+html.kb .sheet-body{border-radius:28px!important;border-bottom:1px solid #262626!important;margin-bottom:8px}
+html.kb .dock{display:none!important}
+.app{padding-bottom:calc(110px + env(safe-area-inset-bottom) + var(--kb,0px))!important}`;
+document.head.appendChild(kbStyle);
+const TEXT_FIELD = 'input:not([type=checkbox]):not([type=date]):not([type=file]):not([type=hidden]):not([type=radio]),textarea';
+let baseH = window.innerHeight;
+function setKb(px) { document.documentElement.style.setProperty('--kb', px + 'px'); document.documentElement.classList.toggle('kb', px > 0); }
+function applyKb() {
+  const f = document.activeElement;
+  if (!(f && f.matches && f.matches(TEXT_FIELD))) { setKb(0); baseH = Math.max(baseH, window.innerHeight); return; }
+  const vv = window.visualViewport;
+  let kb;
+  if (window.innerHeight < baseH - 80) kb = 0;                                   // WebView already resized for the keyboard
+  else if (vv && vv.height < baseH - 80) kb = Math.round(baseH - vv.height - vv.offsetTop); // visual viewport shrank
+  else kb = Math.round(baseH * 0.42);                                              // keyboard overlays the page: reserve room
+  setKb(kb);
+  setTimeout(() => f.scrollIntoView({ block: 'center', behavior: 'smooth' }), 120);
+}
+document.addEventListener('focusin', e => { if (e.target.matches?.(TEXT_FIELD)) { setTimeout(applyKb, 120); setTimeout(applyKb, 450); } });
+document.addEventListener('focusout', () => setTimeout(applyKb, 150));
+window.visualViewport?.addEventListener('resize', () => setTimeout(applyKb, 50));
+
 /* ───────────── start ───────────── */
 const T0 = performance.now();
 async function hideLoader() {
