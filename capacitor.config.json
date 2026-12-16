@@ -18,5 +18,10 @@
       "style": "DARK",
       "backgroundColor": "#000000"
     }
+  },
+  "loggingBehavior": "none",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": false
   }
 }

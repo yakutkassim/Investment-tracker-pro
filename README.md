@@ -33,11 +33,22 @@ npx cap sync android && npx cap open android
 ## Languages
 English and Kiswahili (Profile → Settings → Language). Strings live in `src/i18n.js`.
 
-## Protection
-- **R8/ProGuard**: release build uses minify + obfuscation + resource shrinking (rules in `scripts/patch-android.py`).
-- **JS obfuscation**: `npm run build:secure` obfuscates the web bundle (`scripts/obfuscate.mjs`).
-- Text selection/copy/context menu disabled outside input fields; app backups and WebView debugging disabled.
-- This raises the effort needed to copy the app; it cannot make code impossible to reverse-engineer.
+## Protection (what is implemented)
+| Protection | How |
+|---|---|
+| R8 / ProGuard | minify + obfuscation + resource shrinking (`scripts/patch-android.py`) |
+| APK signature verification | app compares its signing certificate SHA-256 with the one sealed at build time (`SecurityGuard.java`) |
+| Tampering / repackaging / integrity | signature + SHA-256 of every packaged web file + package-name check; mismatch closes the app (`scripts/seal-android.py`) |
+| Secure storage + Keystore | whole database payload encrypted with AES-256-GCM, key non-exportable in Android Keystore (StrongBox if present) (`Vault.java`) |
+| Backup protection | Android auto-backup / device-transfer disabled; exported backups can be password-encrypted (PBKDF2 250k + AES-GCM) |
+| Secure WebView | file access off, debugging off, no cleartext/mixed content, Content-Security-Policy, all imported data validated |
+| JS injection | CSP blocks remote/eval scripts, HTML escaping, backup/storage sanitising |
+| RASP | checks at start, on resume, and every ~10 s (debugger, TracerPid, Frida/Xposed/Substrate, Frida port) |
+| Root / emulator / clone / installer | `SecurityGuard.java`; each can block or only warn: edit the flags in `scripts/native/SecurityConfig.java.tpl` |
+| Anti-reverse engineering | R8, obfuscated JS bundle, XOR-encoded integrity constants, no source maps |
+
+**Limits:** these checks run on the user's phone, so a determined attacker with a rooted device and time can still bypass them. They stop casual copying, repackaging, and most automated tools. Not included: Google Play Integrity API (needs Play Services + a Google Cloud project) and native C/C++ anti-debugging.
+**Debug builds** are blocked by design (debuggable flag). Use the release build.
 
 ## Signing (important)
 By default CI creates a new keystore on every run, so each build has a different signature and you must uninstall the old app before installing a new one. For a stable key, create one and add GitHub secrets:
