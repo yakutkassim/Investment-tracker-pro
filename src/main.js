@@ -1,5 +1,5 @@
 import '@fontsource-variable/manrope';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { StatusBar, Style } from '@capacitor/status-bar';
@@ -62,21 +62,46 @@ function notify(msg) { const t = $('toast'); t.textContent = msg; t.classList.ad
 /* ───────────── state & storage ───────────── */
 let db = null;
 let state = fresh();
+const SecureVault = registerPlugin('SecureVault');
+let vaultOn = false;
+const seal = async plain => (vaultOn ? 'enc1:' + (await SecureVault.encrypt({ data: plain })).data : plain);
+async function unseal(raw) {
+  if (typeof raw !== 'string') return null;
+  if (!raw.startsWith('enc1:')) return raw;           // older plaintext data: re-encrypted on next save
+  if (!vaultOn) return null;
+  try { return (await SecureVault.decrypt({ data: raw.slice(5) })).data; } catch (e) { return null; }
+}
 function fresh() {
   return { holdings: [], transactions: [], goals: [], history: [],
     settings: { baseCurrency: 'USD', name: '', nameSet: false, photo: '', lang: (navigator.language || '').toLowerCase().startsWith('sw') ? 'sw' : 'en', rates: {}, lastBackup: null } };
 }
+/* Everything that enters the app (storage or backup file) is validated here, so a tampered file cannot inject markup or odd values. */
+const CATS = ['Stocks', 'Crypto', 'Gold', 'Real Estate', 'Custom'];
+const TX_TYPES = ['Buy', 'Sell', 'Dividend', 'Fee', 'Deposit', 'Withdrawal'];
+const idOk = v => String(v ?? '').replace(/[^\w-]/g, '').slice(0, 64);
+const curOk = v => (currencies.includes(v) ? v : 'USD');
+const dateOk = v => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : '');
+const txt = (v, n = 80) => String(v ?? '').slice(0, n);
+const fin = v => (Number.isFinite(Number(v)) ? Number(v) : 0);
+const photoOk = v => (typeof v === 'string' && v.length < 400000 && v.startsWith('data:image/jpeg;base64,') && /^[A-Za-z0-9+/=]+$/.test(v.slice(23)) ? v : '');
 function merge(saved) {
-  const s = fresh(), ss = saved.settings || {};
-  const out = { ...s, ...saved, settings: { ...s.settings, ...ss, rates: { ...(ss.rates || {}) } },
-    holdings: saved.holdings || [], transactions: saved.transactions || [], goals: saved.goals || [], history: saved.history || [] };
-  if (!('nameSet' in ss)) { out.settings.nameSet = !!ss.name && ss.name !== 'John'; if (!out.settings.nameSet) out.settings.name = ''; }
-  return out;
+  const s = fresh(), ss = (saved && saved.settings) || {};
+  const rates = {};
+  Object.entries(ss.rates || {}).forEach(([k, v]) => { if (currencies.includes(k) && fin(v) > 0) rates[k] = fin(v); });
+  const nameSet = 'nameSet' in ss ? !!ss.nameSet : (!!ss.name && ss.name !== 'John');
+  return {
+    holdings: (Array.isArray(saved.holdings) ? saved.holdings : []).map(h => ({ id: idOk(h.id) || uid(), name: txt(h.name), symbol: txt(h.symbol, 12), category: CATS.includes(h.category) ? h.category : 'Custom', quantity: fin(h.quantity), buyPrice: fin(h.buyPrice), currentPrice: fin(h.currentPrice), currency: curOk(h.currency), date: dateOk(h.date), notes: txt(h.notes, 300), updatedAt: txt(h.updatedAt, 40) })),
+    transactions: (Array.isArray(saved.transactions) ? saved.transactions : []).map(x => ({ id: idOk(x.id) || uid(), holdingId: idOk(x.holdingId), assetName: txt(x.assetName), type: TX_TYPES.includes(x.type) ? x.type : 'Fee', date: dateOk(x.date), quantity: fin(x.quantity), price: fin(x.price), currency: curOk(x.currency), notes: txt(x.notes, 300) })),
+    goals: (Array.isArray(saved.goals) ? saved.goals : []).map(g => ({ id: idOk(g.id) || uid(), name: txt(g.name), target: fin(g.target), currency: curOk(g.currency), date: dateOk(g.date) })),
+    history: (Array.isArray(saved.history) ? saved.history : []).map(x => ({ d: dateOk(x.d), v: fin(x.v), c: fin(x.c) })).filter(x => x.d).sort((a, b) => a.d.localeCompare(b.d)),
+    settings: { baseCurrency: curOk(ss.baseCurrency), name: nameSet ? txt(ss.name, 24) : '', nameSet, photo: photoOk(ss.photo), lang: ss.lang === 'sw' ? 'sw' : (ss.lang === 'en' ? 'en' : s.settings.lang), rates, lastBackup: ss.lastBackup ? txt(ss.lastBackup, 40) : null },
+  };
 }
 const ui = { view: 'home', range: '1W', perfSel: null, lineSel: null, breakTab: 'asset', breakSel: null, insTab: 'all', marketSel: null, search: '', cat: 'all', txFilter: 'all', editName: false };
 
 async function initStorage() {
   if (Capacitor.isNativePlatform()) {
+    try { vaultOn = !!(await SecureVault.status()).ok; } catch (e) { vaultOn = false; }
     try {
       const sqlite = new SQLiteConnection(CapacitorSQLite);
       await sqlite.checkConnectionsConsistency();
@@ -85,17 +110,17 @@ async function initStorage() {
       await db.open();
       await db.execute('CREATE TABLE IF NOT EXISTS app_state (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL)');
       const res = await db.query('SELECT payload FROM app_state WHERE id=1');
-      if (res.values?.length) state = merge(JSON.parse(res.values[0].payload));
+      if (res.values?.length) { const plain = await unseal(res.values[0].payload); if (plain) state = merge(JSON.parse(plain)); }
       return;
     } catch (e) { db = null; }
   }
-  try { const saved = localStorage.getItem(DB_NAME); if (saved) state = merge(JSON.parse(saved)); } catch (e) { /* ignore */ }
+  try { const saved = localStorage.getItem(DB_NAME); if (saved) { const plain = await unseal(saved); if (plain) state = merge(JSON.parse(plain)); } } catch (e) { /* ignore */ }
 }
 async function persist() {
   snapshot();
-  const payload = JSON.stringify(state);
   try {
-    if (db) await db.run('INSERT OR REPLACE INTO app_state (id,payload) VALUES (1,?)', [payload]);
+    const payload = await seal(JSON.stringify(state));
+    if (db) { await db.run('INSERT OR REPLACE INTO app_state (id,payload) VALUES (1,?)', [payload]); if (Capacitor.isNativePlatform()) localStorage.removeItem(DB_NAME); }
     else localStorage.setItem(DB_NAME, payload);
   } catch (e) { notify(tr('nSaveFail')); }
 }
@@ -395,7 +420,8 @@ function viewSettings() {
   </article>
   <article class="card">
     ${head(icon.lock, tr('security'))}
-    <ul class="bul">${list(['sec1', 'sec2', 'sec3', 'sec4'], icon.check)}</ul>
+    <ul class="bul">${list(['sec1', 'sec2', 'sec3', 'sec4', 'sec5', 'sec6'], icon.check)}</ul>
+    <p class="note" style="margin:14px 0 0">${vaultOn ? tr('encOn') : tr('encOff')}</p>
   </article>
   <article class="card dev">
     ${head(icon.user, tr('developer'))}
@@ -471,6 +497,41 @@ function openTx(type = 'Buy') {
 }
 function openGoal() { $('goal-form').reset(); currencyOptions($('goal-currency'), base()); $('goal-dialog').showModal(); }
 
+
+/* ───────────── password-protected backups (PBKDF2 + AES-256-GCM) ───────────── */
+const b64 = u8 => { let t = ''; for (let i = 0; i < u8.length; i += 0x8000) t += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(t); };
+const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+async function deriveKey(pw, salt, iter, usage) {
+  const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, [usage]);
+}
+async function encryptBackup(json, pw) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), iter = 250000;
+  const key = await deriveKey(pw, salt, iter, 'encrypt');
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(json)));
+  return JSON.stringify({ app: 'Investment Tracker Pro', enc: 1, kdf: 'PBKDF2-SHA256', iter, salt: b64(salt), iv: b64(iv), data: b64(ct) });
+}
+async function decryptBackup(o, pw) {
+  const key = await deriveKey(pw, unb64(o.salt), Math.min(Math.max(Number(o.iter) || 250000, 10000), 1000000), 'decrypt');
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(o.iv) }, key, unb64(o.data)));
+}
+function askPassword({ title, text, yes, skip }) {
+  return new Promise(res => {
+    const d = document.createElement('dialog'); d.className = 'sheet';
+    d.innerHTML = `<form class="sheet-body" method="dialog"><h2>${esc(title)}</h2><p class="muted" style="margin:6px 0 14px">${esc(text)}</p><input class="input" id="pw-in" type="password" autocomplete="off" placeholder="${esc(tr('pwPh'))}"><button type="button" class="btn lime wide" data-r="ok">${esc(yes)}</button>${skip ? `<button type="button" class="btn dark wide" data-r="skip">${esc(skip)}</button>` : ''}<button type="button" class="btn dark wide" data-r="cancel">${esc(tr('cancel'))}</button></form>`;
+    document.body.appendChild(d);
+    let done = false;
+    const end = v => { if (done) return; done = true; try { d.close(); } catch (e) { /* closed */ } d.remove(); res(v); };
+    d.addEventListener('click', e => {
+      const r = e.target.closest('[data-r]')?.dataset.r; if (!r) return;
+      if (r === 'ok') { const v = d.querySelector('#pw-in').value; if (v.length < 6) { notify(tr('pwShort')); return; } end({ pw: v }); }
+      else end(r === 'skip' ? 'skip' : null);
+    });
+    d.addEventListener('close', () => end(null));
+    d.showModal(); setTimeout(() => d.querySelector('#pw-in')?.focus(), 120);
+  });
+}
+
 /* ───────────── actions ───────────── */
 async function removeHolding(id) {
   if (!await confirmBox(tr('cDelInv'), tr('cDelInvT'), tr('delete'))) return;
@@ -478,9 +539,12 @@ async function removeHolding(id) {
   await persist(); render(); notify(tr('nDeleted'));
 }
 async function exportBackup() {
-  const json = JSON.stringify({ app: 'Investment Tracker Pro', schemaVersion: 3, exportedAt: new Date().toISOString(), ...state }, null, 2);
-  const filename = `investment-tracker-backup-${today()}.json`;
+  const raw = JSON.stringify({ app: 'Investment Tracker Pro', schemaVersion: 3, exportedAt: new Date().toISOString(), ...state }, null, 2);
+  const ans = await askPassword({ title: tr('pwExportT'), text: tr('pwExportX'), yes: tr('pwEncrypt'), skip: tr('pwNone') });
+  if (!ans) return;
+  let json = raw, filename = `investment-tracker-backup-${today()}.json`;
   try {
+    if (ans !== 'skip') { json = await encryptBackup(raw, ans.pw); filename = `investment-tracker-backup-${today()}.enc.json`; }
     if (Capacitor.isNativePlatform()) {
       const saved = await Filesystem.writeFile({ path: filename, data: json, directory: Directory.Cache, encoding: 'utf8' });
       await Share.share({ title: 'Investment Tracker Pro', url: saved.uri, dialogTitle: tr('backup') });
@@ -493,8 +557,13 @@ async function exportBackup() {
 }
 async function restoreBackup(file) {
   try {
-    const data = JSON.parse(await file.text());
-    if (data.app !== 'Investment Tracker Pro' || !Array.isArray(data.holdings) || !Array.isArray(data.transactions) || !Array.isArray(data.goals)) throw new Error('Invalid backup');
+    let data = JSON.parse(await file.text());
+    if (data && data.enc === 1) {
+      const ans = await askPassword({ title: tr('pwRestoreT'), text: tr('pwRestoreX'), yes: tr('pwUnlock') });
+      if (!ans) return;
+      try { data = JSON.parse(await decryptBackup(data, ans.pw)); } catch (e) { notify(tr('nPwWrong')); return; }
+    }
+    if (!data || data.app !== 'Investment Tracker Pro' || !Array.isArray(data.holdings) || !Array.isArray(data.transactions) || !Array.isArray(data.goals)) throw new Error('Invalid backup');
     if (!await confirmBox(tr('cRestore'), tr('cRestoreT'), tr('restore'))) return;
     state = merge(data); await persist(); render(); notify(tr('nRestored'));
   } catch (e) { notify(tr('nBadBackup')); }
