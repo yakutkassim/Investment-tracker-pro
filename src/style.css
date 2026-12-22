@@ -181,3 +181,12 @@ dialog.mcard::backdrop{background:rgba(0,0,0,.78);backdrop-filter:blur(5px)}
 .qr-img{display:block;width:100%;max-width:340px;max-height:62dvh;height:auto;object-fit:contain;margin:6px auto 12px;border-radius:18px}
 @media(max-width:340px){.pay-row{flex-direction:column;gap:2px}.pay-row b{text-align:left}}
 .mcard-body :focus{outline:none}.mcard-body .btn:focus-visible{outline:2px solid #c9f31d;outline-offset:2px}
+
+/* ── privacy policy page ── */
+.policy{padding:20px 18px}
+.pp-date{font-size:11px;margin:0 0 10px}
+.pp-intro{font-size:13px;line-height:1.6;color:#ddd;margin:0 0 6px}
+.policy h4{font-size:14px;color:var(--lime);margin:20px 0 6px;letter-spacing:.2px}
+.policy p{font-size:13px;line-height:1.6;color:#c8c8c8;margin:0 0 8px}
+.policy ul{margin:4px 0 8px;padding-left:18px;display:grid;gap:6px;font-size:13px;line-height:1.55;color:#c8c8c8}
+.policy li::marker{color:var(--lime)}

@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 import { lineChart, gauge, rings, compact } from './charts.js';
 import { DICT } from './i18n.js';
 import { APP_CONFIG, UPDATE_MESSAGE } from './config.js';
+import { PRIVACY, PRIVACY_UPDATED } from './privacy.js';
 
 
 /* ───────────── contact (Germinate Tech) ───────────── */
@@ -463,11 +464,27 @@ function viewSettings() {
     <ul class="bul">${list(['sec1', 'sec2', 'sec3', 'sec4', 'sec5', 'sec6'], icon.check)}</ul>
     <p class="note" style="margin:14px 0 0">${vaultOn ? tr('encOn') : tr('encOff')}</p>
   </article>
+  <article class="card">
+    ${head(icon.shield, tr('privacy'))}
+    <p class="note">${tr('privacyNote')}</p>
+    <button class="btn dark wide" data-nav="privacy" style="margin-top:0">${icon.doc}${tr('privacyBtn')}</button>
+  </article>
   <article class="card dev">
     ${head(icon.user, tr('developer'))}
     <div class="logo-card"><img src="${LOGO}" alt="Germinate Tech"></div>
     <b class="built">${tr('builtBy')}</b>
     <small class="muted">${tr('rights')}</small>
+  </article>`;
+}
+
+function viewPrivacy() {
+  const d = PRIVACY[lang()];
+  return `
+  <header class="page-h"><div class="hello-r"><button class="round-btn" data-nav="settings" aria-label="Back">${icon.back}</button><h1>${esc(d.title)}</h1></div></header>
+  <article class="card policy">
+    <p class="muted pp-date">${tr('ppUpdated')}: ${esc(dayLabel(PRIVACY_UPDATED, { month: 'long', day: 'numeric', year: 'numeric' }))}</p>
+    <p class="pp-intro">${esc(d.intro)}</p>
+    ${d.sections.map(sec => `<h4>${esc(sec.h)}</h4>${(sec.p || []).map(x => `<p>${esc(x)}</p>`).join('')}${sec.ul ? `<ul>${sec.ul.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${sec.after ? `<p>${esc(sec.after)}</p>` : ''}`).join('')}
   </article>`;
 }
 
@@ -480,10 +497,10 @@ function applyI18n() {
   document.querySelectorAll('[data-i18n-ph]').forEach(e => { e.placeholder = tr(e.dataset.i18nPh); });
 }
 function render() {
-  const fn = { home: viewHome, portfolio: viewPortfolio, activity: viewActivity, insights: viewInsights, profile: viewProfile, settings: viewSettings }[ui.view];
+  const fn = { home: viewHome, portfolio: viewPortfolio, activity: viewActivity, insights: viewInsights, profile: viewProfile, settings: viewSettings, privacy: viewPrivacy }[ui.view];
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${ui.view}`));
   $(`view-${ui.view}`).innerHTML = fn();
-  const act = ui.view === 'settings' ? 'profile' : ui.view;
+  const act = (ui.view === 'settings' || ui.view === 'privacy') ? 'profile' : ui.view;
   $('dock').innerHTML = NAV.map(([k, ic]) => `<button class="${k === act ? 'on' : ''}" data-nav="${k}" aria-label="${NAMES[k]}" ${k === act ? 'aria-current="page"' : ''}>${icon[ic]}</button>`).join('');
   document.querySelectorAll('[data-close]').forEach(b => { if (!b.innerHTML) b.innerHTML = icon.close; });
   applyI18n();
