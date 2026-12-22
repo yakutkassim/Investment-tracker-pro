@@ -64,3 +64,8 @@ Edit this one file to change the app version, WhatsApp number, payment details a
 - The monthly reminder is a reminder to contact the developer; it never claims a new version exists and never blocks the app.
 - It is stored in `localStorage` (`itp_update_v1`). When `CURRENT_APP_VERSION` changes, the 30-day countdown restarts.
 - To test: set `TEST_INSTALL_DATE: '2026-10-01'` (any old date), build, open the app. Set it back to `''` for production.
+
+## Privacy Policy
+- In the app: Profile → Settings → Privacy Policy (English + Kiswahili). Text lives in `src/privacy.js`.
+- Public web page (for Google Play / sharing): `public/privacy-policy.html`. Regenerate after editing the text with `node scripts/gen-privacy.mjs`, and update `PRIVACY_UPDATED`.
+- If the app's behaviour changes (analytics, accounts, network features), update the policy before releasing.
