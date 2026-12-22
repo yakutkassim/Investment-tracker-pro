@@ -44,7 +44,7 @@ English and Kiswahili (Profile → Settings → Language). Strings live in `src/
 | Secure WebView | file access off, debugging off, no cleartext/mixed content, Content-Security-Policy, all imported data validated |
 | JS injection | CSP blocks remote/eval scripts, HTML escaping, backup/storage sanitising |
 | RASP | checks at start, on resume, and every ~10 s (debugger, TracerPid, Frida/Xposed/Substrate, Frida port) |
-| Root / emulator / clone / installer | `SecurityGuard.java`; each can block or only warn: edit the flags in `scripts/native/SecurityConfig.java.tpl` |
+| Root / emulator / clone / installer | `SecurityGuard.java`; each can block or only warn: edit the BLOCK_ON_* flags inside `scripts/patch-android.py` |
 | Anti-reverse engineering | R8, obfuscated JS bundle, XOR-encoded integrity constants, no source maps |
 
 **Limits:** these checks run on the user's phone, so a determined attacker with a rooted device and time can still bypass them. They stop casual copying, repackaging, and most automated tools. Not included: Google Play Integrity API (needs Play Services + a Google Cloud project) and native C/C++ anti-debugging.
@@ -57,3 +57,10 @@ keytool -genkeypair -keystore my.keystore -alias release -keyalg RSA -keysize 20
 base64 -w0 my.keystore    # paste into secret KEYSTORE_BASE64
 ```
 Secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD` (store and key password, use the same), `KEY_ALIAS` (optional, default `release`).
+
+## Developer configuration (`src/config.js`)
+Edit this one file to change the app version, WhatsApp number, payment details and reminder timing:
+`CURRENT_APP_VERSION`, `LAST_UPDATE_DATE`, `DEVELOPER_WHATSAPP`, `PAYMENT_NUMBER`, `PAYMENT_ACCOUNT_NAME`, `REMINDER_DAYS` (30), `REMIND_LATER_DAYS` (3).
+- The monthly reminder is a reminder to contact the developer; it never claims a new version exists and never blocks the app.
+- It is stored in `localStorage` (`itp_update_v1`). When `CURRENT_APP_VERSION` changes, the 30-day countdown restarts.
+- To test: set `TEST_INSTALL_DATE: '2026-10-01'` (any old date), build, open the app. Set it back to `''` for production.
