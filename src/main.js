@@ -7,14 +7,18 @@ import { CapacitorSQLite, SQLiteConnection } from '@capacitor-community/sqlite';
 import { icon } from './icons.js';
 import { lineChart, gauge, rings, compact } from './charts.js';
 import { DICT } from './i18n.js';
+import { APP_CONFIG, UPDATE_MESSAGE } from './config.js';
 
 
 /* ───────────── contact (Germinate Tech) ───────────── */
-const CONTACT_EMAIL = 'info.germtech@gmail.com';
-const CONTACT_WA = '255781861850';
-Object.assign(DICT.en, { contact: 'Contact us', contactNote: 'Questions or feedback? Tap below to reach Germinate Tech.', cEmail: 'Email', cWhats: 'WhatsApp' });
-Object.assign(DICT.sw, { contact: 'Wasiliana nasi', contactNote: 'Una swali au maoni? Bonyeza hapa chini kuwasiliana na Germinate Tech.', cEmail: 'Barua pepe', cWhats: 'WhatsApp' });
+const CONTACT_EMAIL = APP_CONFIG.DEVELOPER_EMAIL;
+const CONTACT_WA = APP_CONFIG.DEVELOPER_WHATSAPP;
+Object.assign(DICT.en, { contact: 'Contact Developer', contactNote: 'Questions or feedback? Tap below to reach Germinate Tech.', cEmail: 'Email', cWhats: 'WhatsApp' });
+Object.assign(DICT.sw, { contact: 'Wasiliana na Developer', contactNote: 'Una swali au maoni? Bonyeza hapa chini kuwasiliana na Germinate Tech.', cEmail: 'Barua pepe', cWhats: 'WhatsApp' });
 const CIC = {
+  heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
+  qr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h3v3M20 14v.1M14 20h6M17 17v3"/></svg>',
   mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7.5 8.5 6 8.5-6"/></svg>',
   wa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5l1.4-4.6A8.5 8.5 0 1 1 8.2 19z"/><path d="M9.2 8.6c-.3.8 0 1.9.9 3.1 1 1.3 2.2 2.1 3.2 2.3.9.1 1.5-.3 1.7-.9l-1.5-1-.9.6c-.7-.3-1.6-1.1-2-1.8l.6-.9-.9-1.6z"/></svg>',
 };
@@ -30,8 +34,10 @@ document.head.appendChild(css);
 /* ───────────── helpers ───────────── */
 const $ = id => document.getElementById(id);
 const DB_NAME = 'investment_tracker_pro';
-const APP_VERSION = '1.0.0';
+const APP_VERSION = APP_CONFIG.CURRENT_APP_VERSION;
 const LOGO = new URL('./assets/germinate-logo.png', import.meta.url).href;
+const QR_IMG = new URL('./assets/selcom-qr.png', import.meta.url).href;
+const PAY_LOGOS = new URL('./assets/selcom-logos.png', import.meta.url).href;
 const currencies = ['USD','TZS','EUR','GBP','JPY','CAD','AUD','CHF','CNY','KES','UGX','ZAR','NGN','AED','INR'];
 const sym = {USD:'$',TZS:'TSh ',EUR:'€',GBP:'£',JPY:'¥',CAD:'C$',AUD:'A$',CHF:'CHF ',CNY:'¥',KES:'KSh ',UGX:'USh ',ZAR:'R',NGN:'₦',AED:'AED ',INR:'₹'};
 const COLORS = ['#c9f31d','#ececec','#8a8a8a','#5d6b12','#4a4a4a'];
@@ -73,7 +79,7 @@ async function unseal(raw) {
 }
 function fresh() {
   return { holdings: [], transactions: [], goals: [], history: [],
-    settings: { baseCurrency: 'USD', name: '', nameSet: false, photo: '', lang: (navigator.language || '').toLowerCase().startsWith('sw') ? 'sw' : 'en', rates: {}, lastBackup: null } };
+    settings: { baseCurrency: 'USD', name: '', nameSet: false, photo: '', lang: (navigator.language || '').toLowerCase().startsWith('sw') ? 'sw' : 'en', rates: {}, lastBackup: null, lastUpdatePrompt: new Date().toISOString() } };
 }
 /* Everything that enters the app (storage or backup file) is validated here, so a tampered file cannot inject markup or odd values. */
 const CATS = ['Stocks', 'Crypto', 'Gold', 'Real Estate', 'Custom'];
@@ -94,7 +100,7 @@ function merge(saved) {
     transactions: (Array.isArray(saved.transactions) ? saved.transactions : []).map(x => ({ id: idOk(x.id) || uid(), holdingId: idOk(x.holdingId), assetName: txt(x.assetName), type: TX_TYPES.includes(x.type) ? x.type : 'Fee', date: dateOk(x.date), quantity: fin(x.quantity), price: fin(x.price), currency: curOk(x.currency), notes: txt(x.notes, 300) })),
     goals: (Array.isArray(saved.goals) ? saved.goals : []).map(g => ({ id: idOk(g.id) || uid(), name: txt(g.name), target: fin(g.target), currency: curOk(g.currency), date: dateOk(g.date) })),
     history: (Array.isArray(saved.history) ? saved.history : []).map(x => ({ d: dateOk(x.d), v: fin(x.v), c: fin(x.c) })).filter(x => x.d).sort((a, b) => a.d.localeCompare(b.d)),
-    settings: { baseCurrency: curOk(ss.baseCurrency), name: nameSet ? txt(ss.name, 24) : '', nameSet, photo: photoOk(ss.photo), lang: ss.lang === 'sw' ? 'sw' : (ss.lang === 'en' ? 'en' : s.settings.lang), rates, lastBackup: ss.lastBackup ? txt(ss.lastBackup, 40) : null },
+    settings: { baseCurrency: curOk(ss.baseCurrency), name: nameSet ? txt(ss.name, 24) : '', nameSet, photo: photoOk(ss.photo), lang: ss.lang === 'sw' ? 'sw' : (ss.lang === 'en' ? 'en' : s.settings.lang), rates, lastBackup: ss.lastBackup ? txt(ss.lastBackup, 40) : null, lastUpdatePrompt: ss.lastUpdatePrompt && !Number.isNaN(Date.parse(ss.lastUpdatePrompt)) ? txt(ss.lastUpdatePrompt, 40) : new Date().toISOString() },
   };
 }
 const ui = { view: 'home', range: '1W', perfSel: null, lineSel: null, breakTab: 'asset', breakSel: null, insTab: 'all', marketSel: null, search: '', cat: 'all', txFilter: 'all', editName: false };
@@ -400,8 +406,12 @@ function viewProfile() {
   <button class="btn danger wide" data-action="erase">${icon.erase}${tr('erase')}</button>`;
 }
 
+const waLink = text => `https://wa.me/${CONTACT_WA}?text=${encodeURIComponent(text)}`;
 function viewSettings() {
   const list = (keys, ic) => keys.map(k => `<li><span class="li-ic">${ic}</span><span>${tr(k)}</span></li>`).join('');
+  const u = updateInfo();
+  const fmt = d => esc(dayLabel(d, { month: 'short', day: 'numeric', year: 'numeric' }));
+  const row = (k, v, cls = '') => `<div class="pay-row"><span>${k}</span><b class="${cls}">${v}</b></div>`;
   return `
   <header class="page-h"><div class="hello-r"><button class="round-btn" data-nav="profile" aria-label="Back">${icon.back}</button><h1>${tr('settings')}</h1></div></header>
   <article class="card">
@@ -410,9 +420,39 @@ function viewSettings() {
     ${seg([['en', 'English'], ['sw', 'Kiswahili']], lang(), 'lang')}
   </article>
   <article class="card">
-    ${head(icon.info, tr('aboutApp'))}
-    <div class="about-top"><img class="app-ic" src="${new URL('./assets/app-icon.png', import.meta.url).href}" alt=""><div><b>Investment Tracker Pro</b><small class="muted">${tr('version', { v: APP_VERSION })}</small></div></div>
+    ${head(icon.info, tr('appInfo'))}
+    <div class="about-top"><img class="app-ic" src="${new URL('./assets/app-icon.png', import.meta.url).href}" alt=""><div><b>Investment Tracker Pro</b><small class="muted">${tr('version', { v: esc(APP_VERSION) })}</small></div></div>
     <p class="note">${tr('aboutText')}</p>
+    <div class="pay">
+      ${row(tr('curVersion'), esc(APP_VERSION))}
+      ${APP_CONFIG.LAST_UPDATE_DATE ? row(tr('lastUpdate'), fmt(APP_CONFIG.LAST_UPDATE_DATE)) : ''}
+      ${row(tr('installedOn'), fmt(u.installedAt))}
+      ${row(tr('nextRem'), fmt(u.nextDate))}
+    </div>
+  </article>
+  <article class="card">
+    ${head(icon.refresh, tr('checkUpdates'))}
+    <p class="note">${tr('checkNote')}</p>
+    <button class="btn dark wide" data-action="checkupdates" style="margin-top:0">${icon.refresh}${tr('checkUpdates')}</button>
+  </article>
+  <article class="card support">
+    ${head(CIC.heart, tr('supportDev'))}
+    <p class="note">${tr('supportText')}</p>
+    <div class="pay">
+      <small class="pay-h">${tr('payDetails')}</small>
+      ${row(tr('provider'), esc(APP_CONFIG.PAYMENT_PROVIDER))}
+      ${row(tr('accName'), esc(APP_CONFIG.PAYMENT_ACCOUNT_NAME))}
+      ${row(tr('payNum'), esc(APP_CONFIG.PAYMENT_NUMBER), 'num')}
+      <div class="pay-logos"><img src="${PAY_LOGOS}" alt="Selcom Pay, M-Pesa, T-Pesa, Airtel Money, Mixx by Yas, Halopesa, Mobile Banking"></div>
+    </div>
+    <button class="btn lime wide" data-action="copypay">${CIC.copy}${tr('copyNum')}</button>
+    <button class="btn dark wide" data-action="viewqr">${CIC.qr}${tr('viewQr')}</button>
+  </article>
+  <article class="card">
+    ${head(CIC.mail, tr('contact'))}
+    <p class="note">${tr('contactNote')}</p>
+    <a class="contact wa" href="${waLink(UPDATE_MESSAGE)}" target="_blank" rel="noopener"><span class="ci">${CIC.wa}</span><div><b>${tr('cWhats')}</b><small>+${CONTACT_WA.replace(/^(\d{3})(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4')}</small></div><span class="go2">${icon.arrow}</span></a>
+    <a class="contact" href="mailto:${CONTACT_EMAIL}"><span class="ci">${CIC.mail}</span><div><b>${tr('cEmail')}</b><small>${CONTACT_EMAIL}</small></div><span class="go2">${icon.arrow}</span></a>
   </article>
   <article class="card">
     ${head(icon.book, tr('howTo'))}
@@ -428,12 +468,6 @@ function viewSettings() {
     <div class="logo-card"><img src="${LOGO}" alt="Germinate Tech"></div>
     <b class="built">${tr('builtBy')}</b>
     <small class="muted">${tr('rights')}</small>
-  </article>
-  <article class="card">
-    ${head(CIC.mail, tr('contact'))}
-    <p class="note">${tr('contactNote')}</p>
-    <a class="contact" href="mailto:${CONTACT_EMAIL}"><span class="ci">${CIC.mail}</span><div><b>${tr('cEmail')}</b><small>${CONTACT_EMAIL}</small></div><span class="go2">${icon.arrow}</span></a>
-    <a class="contact wa" href="https://wa.me/${CONTACT_WA}" target="_blank" rel="noopener"><span class="ci">${CIC.wa}</span><div><b>${tr('cWhats')}</b><small>+${CONTACT_WA.replace(/^(\d{3})(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4')}</small></div><span class="go2">${icon.arrow}</span></a>
   </article>`;
 }
 
@@ -454,13 +488,13 @@ function render() {
   document.querySelectorAll('[data-close]').forEach(b => { if (!b.innerHTML) b.innerHTML = icon.close; });
   applyI18n();
 }
-function go(view) { ui.view = view; ui.perfSel = null; if (view !== 'profile') ui.editName = false; render(); window.scrollTo(0, 0); }
+function go(view) { ui.view = view; ui.perfSel = null; if (view !== 'profile') ui.editName = false; render(); window.scrollTo(0, 0); if (view === 'home') maybeShowReminder(); }
 
 /* ───────────── dialogs ───────────── */
 function currencyOptions(sel, selected) { sel.innerHTML = currencies.map(c => `<option value="${c}" ${c === selected ? 'selected' : ''}>${c} (${symbol(c).trim()})</option>`).join(''); }
-function confirmBox(title, text, yes) {
+function confirmBox(title, text, yes, no) {
   return new Promise(res => {
-    $('confirm-title').textContent = title; $('confirm-text').textContent = text; $('confirm-yes').textContent = yes || tr('confirm');
+    $('confirm-title').textContent = title; $('confirm-text').textContent = text; $('confirm-yes').textContent = yes || tr('confirm'); $('confirm-no').textContent = no || tr('cancel');
     const d = $('confirm-dialog'); let done = false;
     const end = v => { if (done) return; done = true; d.close(); res(v); };
     $('confirm-yes').onclick = () => end(true); $('confirm-no').onclick = () => end(false); d.onclose = () => end(false);
@@ -530,6 +564,59 @@ function askPassword({ title, text, yes, skip }) {
     d.addEventListener('close', () => end(null));
     d.showModal(); setTimeout(() => d.querySelector('#pw-in')?.focus(), 120);
   });
+}
+
+/* ───────────── monthly update reminder (localStorage) ───────────── */
+const UPD_KEY = 'itp_update_v1';
+let memUpd = null, reminderShown = false;
+const updRead = () => { try { const r = localStorage.getItem(UPD_KEY); return r ? JSON.parse(r) : memUpd; } catch (e) { return memUpd; } };
+const updWrite = o => { memUpd = o; try { localStorage.setItem(UPD_KEY, JSON.stringify(o)); } catch (e) { /* storage unavailable: kept in memory for this session */ } };
+const daysBetween = (a, b) => Math.floor((Date.parse(b + 'T00:00:00') - Date.parse(a + 'T00:00:00')) / 864e5);
+function updateInfo() {
+  const v = APP_CONFIG.CURRENT_APP_VERSION;
+  let st = updRead();
+  if (!st || st.version !== v || !dateOk(st.installedAt)) { st = { version: v, installedAt: today(), snoozeUntil: '' }; updWrite(st); } // new version: the 30 days start again
+  const installedAt = dateOk(APP_CONFIG.TEST_INSTALL_DATE) || st.installedAt;
+  const snooze = dateOk(st.snoozeUntil);
+  const due = daysBetween(installedAt, today()) >= APP_CONFIG.REMINDER_DAYS && (!snooze || today() >= snooze);
+  return { installedAt, nextDate: addDays(installedAt, APP_CONFIG.REMINDER_DAYS), due, state: st };
+}
+function snoozeReminder() { const u = updateInfo(); updWrite({ ...u.state, snoozeUntil: addDays(today(), APP_CONFIG.REMIND_LATER_DAYS) }); }
+
+function modalCard(html, onClose) {
+  const d = document.createElement('dialog'); d.className = 'mcard';
+  d.innerHTML = `<div class="mcard-body"><button type="button" class="round-btn mcard-x" data-mclose aria-label="${esc(tr('close'))}">${icon.close}</button>${html}</div>`;
+  document.body.appendChild(d);
+  let done = false;
+  const end = () => { if (done) return; done = true; try { d.close(); } catch (e) { /* already closed */ } d.remove(); if (onClose) onClose(); };
+  d.addEventListener('click', e => {
+    if (e.target === d || e.target.closest('[data-mclose]')) end();
+    else if (e.target.closest('[data-mlater]')) setTimeout(end, 250);   // let the WhatsApp link open first
+  });
+  d.addEventListener('close', end);
+  d.showModal();
+  return d;
+}
+function maybeShowReminder() {
+  if (reminderShown || document.getElementById('loader')) return;
+  let u; try { u = updateInfo(); } catch (e) { return; }
+  if (!u.due) return;
+  reminderShown = true;   // once per app session: switching tabs never shows it again
+  modalCard(`
+    <div class="rem-ic">${icon.bell}</div>
+    <h2 class="rem-t">${tr('remTitle')}</h2>
+    <p class="rem-p">${tr('remText')}</p>
+    <p class="rem-n">${tr('remNote')}</p>
+    <a class="btn lime wide" data-mlater href="${waLink(UPDATE_MESSAGE)}" target="_blank" rel="noopener">${CIC.wa}${tr('remNow')}</a>
+    <button type="button" class="btn dark wide" data-mclose>${tr('remLater')}</button>`, snoozeReminder);
+}
+async function copyText(text) {
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; } } catch (e) { /* use fallback */ }
+  try {
+    const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(ta);
+    ta.select(); ta.setSelectionRange(0, text.length); const ok = document.execCommand('copy'); ta.remove(); return ok;
+  } catch (e) { return false; }
 }
 
 /* ───────────── actions ───────────── */
@@ -620,6 +707,9 @@ document.addEventListener('click', async e => {
       actionSheet(`${tn(x.type)} · ${money(txTotal(x), x.currency)}`, [{ label: tr('delTxAct'), icon: icon.trash, cls: 'danger', run: async () => {
         if (await confirmBox(tr('cDelTx'), tr('cDelTxT'), tr('delete'))) { state.transactions = state.transactions.filter(y => y.id !== v); await persist(); render(); notify(tr('nTxDel')); } } }]); break; }
     case 'goalopen': actionSheet(tr('goal'), [{ label: tr('delGoalAct'), icon: icon.trash, cls: 'danger', run: async () => { state.goals = state.goals.filter(g => g.id !== v); await persist(); render(); notify(tr('nGoalDel')); } }]); break;
+    case 'copypay': { const n = APP_CONFIG.PAYMENT_NUMBER.replace(/\s+/g, ''); notify((await copyText(n)) ? tr('copied') : tr('copyFail', { n: APP_CONFIG.PAYMENT_NUMBER })); break; }
+    case 'viewqr': modalCard(`<h2 class="rem-t" style="margin-top:4px">${tr('qrTitle')}</h2><img class="qr-img" src="${QR_IMG}" alt="Selcom Pay QR code"><p class="rem-n">${tr('qrHint')}</p><button type="button" class="btn dark wide" data-mclose>${tr('close')}</button>`); break;
+    case 'checkupdates': modalCard(`<div class="rem-ic">${icon.refresh}</div><h2 class="rem-t">${tr('checkTitle')}</h2><p class="rem-p">${tr('checkMsg', { v: esc(APP_VERSION) })}</p><a class="btn lime wide" data-mlater href="${waLink(UPDATE_MESSAGE)}" target="_blank" rel="noopener">${CIC.wa}${tr('contactWa')}</a><button type="button" class="btn dark wide" data-mclose>${tr('close')}</button>`); break;
     case 'export': exportBackup(); break;
     case 'restore': $('restore-file').click(); break;
     case 'erase': if (await confirmBox(tr('cErase'), tr('cEraseT'), tr('erase'))) { const keep = { ...state.settings }; state = fresh(); state.settings = { ...state.settings, name: keep.name, nameSet: keep.nameSet, photo: keep.photo, lang: keep.lang }; await persist(); render(); notify(tr('nErased')); } break;
@@ -719,7 +809,9 @@ async function hideLoader() {
   const l = $('loader'); if (!l) return;
   const wait = Math.max(0, 1100 - (performance.now() - T0));
   await new Promise(r => setTimeout(r, wait));
-  l.classList.add('hide'); setTimeout(() => l.remove(), 500);
+  l.classList.add('hide');
+  await new Promise(r => setTimeout(r, 480));
+  l.remove();
 }
 async function start() {
   if (Capacitor.isNativePlatform()) {
@@ -729,5 +821,6 @@ async function start() {
   await persist();
   render();
   await hideLoader();
+  maybeShowReminder();
 }
 start().catch(() => { notify(tr('nStart')); $('loader')?.remove(); });
