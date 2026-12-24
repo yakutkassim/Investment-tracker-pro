@@ -9,6 +9,7 @@ import { lineChart, gauge, rings, compact } from './charts.js';
 import { DICT } from './i18n.js';
 import { APP_CONFIG, UPDATE_MESSAGE } from './config.js';
 import { PRIVACY, PRIVACY_UPDATED } from './privacy.js';
+import { calculateFinancials } from './financial-engine.js';
 
 
 /* ───────────── contact (Germinate Tech) ───────────── */
@@ -16,6 +17,9 @@ const CONTACT_EMAIL = APP_CONFIG.DEVELOPER_EMAIL;
 const CONTACT_WA = APP_CONFIG.DEVELOPER_WHATSAPP;
 Object.assign(DICT.en, { contact: 'Contact Developer', contactNote: 'Questions or feedback? Tap below to reach Germinate Tech.', cEmail: 'Email', cWhats: 'WhatsApp' });
 Object.assign(DICT.sw, { contact: 'Wasiliana na Developer', contactNote: 'Una swali au maoni? Bonyeza hapa chini kuwasiliana na Germinate Tech.', cEmail: 'Barua pepe', cWhats: 'WhatsApp' });
+Object.assign(DICT.en, { watchlist:'Watchlist', watchOfflineNote:'Track assets and manually entered target prices while offline.', watchEmpty:'Your watchlist is empty. Add an asset to track a target price.', watchPrice:'Current price', targetPrice:'Target price', watchReached:'Target price reached or crossed.', calendar:'Investment Calendar', calendarOfflineNote:'Record dividend dates, reviews, maturities and reminders on this device.', calendarEmpty:'No calendar events yet.', done:'Done', markDone:'Mark done', backPortfolio:'Back to Portfolio', backHome:'Back Home', analytics:'Analytics', reports:'Reports', riskOverview:'Portfolio concentration', riskHigh:'High concentration', riskModerate:'Moderate concentration', riskSpread:'Well spread', riskExplain:'This is a simple concentration indicator based on category weights, not a prediction of investment risk.', concentrationScore:'Concentration score', largestCategory:'Largest category: {c} ({p}%)', cashFlow:'Net cash flow', cashFlowExplain:'Movement total from recorded transactions; it is not a live cash balance.', openReports:'Open reports', reportSummary:'Financial summary', currencyBreakdown:'By currency', noReportData:'No report data yet.', exportCsv:'Export financial summary (CSV)', exportTransactions:'Export transactions (CSV)', reportOfflineNote:'CSV files can be opened in Excel, Google Sheets or other spreadsheet apps.', reportExported:'CSV report exported.', watchAddTitle:'Add to watchlist', eventAddTitle:'Add calendar event', watchNamePrompt:'Asset name', watchSymbolPrompt:'Symbol (optional)', watchCurrencyPrompt:'Currency code (e.g. USD, TZS)', watchPricePrompt:'Current price (number)', watchTargetPrompt:'Target price (number; 0 to skip)', eventTitlePrompt:'Event title', eventDatePrompt:'Date (YYYY-MM-DD)', eventTypePrompt:'Type: Dividend, Review, Maturity, Reminder or Recurring', marketValue:'Market value', investedCost:'Invested cost' });
+Object.assign(DICT.sw, { watchlist:'Orodha ya kufuatilia', watchOfflineNote:'Fuatilia mali na bei lengwa ulizoingiza mwenyewe bila intaneti.', watchEmpty:'Orodha yako haina mali. Ongeza mali na bei lengwa.', watchPrice:'Bei ya sasa', targetPrice:'Bei lengwa', watchReached:'Bei lengwa imefikiwa au kuvukwa.', calendar:'Kalenda ya Uwekezaji', calendarOfflineNote:'Rekodi tarehe za gawio, mapitio, ukomavu na vikumbusho kwenye simu hii.', calendarEmpty:'Hakuna matukio ya kalenda bado.', done:'Imekamilika', markDone:'Weka imekamilika', backPortfolio:'Rudi Portfolio', backHome:'Rudi Nyumbani', analytics:'Uchambuzi', reports:'Ripoti', riskOverview:'Mkusanyiko wa portfolio', riskHigh:'Mkusanyiko mkubwa', riskModerate:'Mkusanyiko wa wastani', riskSpread:'Uwekezaji umesambazwa', riskExplain:'Hiki ni kipimo rahisi cha mkusanyiko kwa makundi ya mali, si utabiri wa hatari ya uwekezaji.', concentrationScore:'Alama ya mkusanyiko', largestCategory:'Kundi kubwa zaidi: {c} ({p}%)', cashFlow:'Mtiririko halisi wa fedha', cashFlowExplain:'Jumla ya miamala iliyorekodiwa; si salio halisi la fedha taslimu.', openReports:'Fungua ripoti', reportSummary:'Muhtasari wa fedha', currencyBreakdown:'Kwa sarafu', noReportData:'Hakuna data ya ripoti bado.', exportCsv:'Hamisha muhtasari wa fedha (CSV)', exportTransactions:'Hamisha miamala (CSV)', reportOfflineNote:'Faili za CSV zinaweza kufunguliwa kwa Excel, Google Sheets au programu nyingine za jedwali.', reportExported:'Ripoti ya CSV imehamishwa.', watchAddTitle:'Ongeza kwenye orodha', eventAddTitle:'Ongeza tukio kwenye kalenda', watchNamePrompt:'Jina la mali', watchSymbolPrompt:'Alama (si lazima)', watchCurrencyPrompt:'Msimbo wa sarafu (mf. USD, TZS)', watchPricePrompt:'Bei ya sasa (namba)', watchTargetPrompt:'Bei lengwa (namba; 0 kuruka)', eventTitlePrompt:'Jina la tukio', eventDatePrompt:'Tarehe (MWAKA-MWEZI-SIKU)', eventTypePrompt:'Aina: Dividend, Review, Maturity, Reminder au Recurring', marketValue:'Thamani ya soko', investedCost:'Gharama ya uwekezaji' });
+
 const CIC = {
   heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
   copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
@@ -79,8 +83,8 @@ async function unseal(raw) {
   try { return (await SecureVault.decrypt({ data: raw.slice(5) })).data; } catch (e) { return null; }
 }
 function fresh() {
-  return { holdings: [], transactions: [], goals: [], history: [],
-    settings: { baseCurrency: 'USD', name: '', nameSet: false, photo: '', lang: (navigator.language || '').toLowerCase().startsWith('sw') ? 'sw' : 'en', rates: {}, lastBackup: null, lastUpdatePrompt: new Date().toISOString() } };
+  return { holdings: [], transactions: [], goals: [], history: [], watchlist: [], calendar: [],
+    settings: { baseCurrency: 'USD', name: '', nameSet: false, photo: '', lang: (navigator.language || '').toLowerCase().startsWith('sw') ? 'sw' : 'en', rates: {}, lastBackup: null, pin: null } };
 }
 /* Everything that enters the app (storage or backup file) is validated here, so a tampered file cannot inject markup or odd values. */
 const CATS = ['Stocks', 'Crypto', 'Gold', 'Real Estate', 'Custom'];
@@ -90,6 +94,7 @@ const curOk = v => (currencies.includes(v) ? v : 'USD');
 const dateOk = v => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : '');
 const txt = (v, n = 80) => String(v ?? '').slice(0, n);
 const fin = v => (Number.isFinite(Number(v)) ? Number(v) : 0);
+const pinOk = p => (p && typeof p.salt === 'string' && typeof p.hash === 'string' && /^[A-Za-z0-9+/=]{8,64}$/.test(p.salt) && /^[A-Za-z0-9+/=]{20,100}$/.test(p.hash) && Number.isInteger(p.len) && p.len >= 4 && p.len <= 6 ? { salt: p.salt, hash: p.hash, len: p.len, iter: 150000 } : null);
 const photoOk = v => (typeof v === 'string' && v.length < 400000 && v.startsWith('data:image/jpeg;base64,') && /^[A-Za-z0-9+/=]+$/.test(v.slice(23)) ? v : '');
 function merge(saved) {
   const s = fresh(), ss = (saved && saved.settings) || {};
@@ -98,10 +103,12 @@ function merge(saved) {
   const nameSet = 'nameSet' in ss ? !!ss.nameSet : (!!ss.name && ss.name !== 'John');
   return {
     holdings: (Array.isArray(saved.holdings) ? saved.holdings : []).map(h => ({ id: idOk(h.id) || uid(), name: txt(h.name), symbol: txt(h.symbol, 12), category: CATS.includes(h.category) ? h.category : 'Custom', quantity: fin(h.quantity), buyPrice: fin(h.buyPrice), currentPrice: fin(h.currentPrice), currency: curOk(h.currency), date: dateOk(h.date), notes: txt(h.notes, 300), updatedAt: txt(h.updatedAt, 40) })),
-    transactions: (Array.isArray(saved.transactions) ? saved.transactions : []).map(x => ({ id: idOk(x.id) || uid(), holdingId: idOk(x.holdingId), assetName: txt(x.assetName), type: TX_TYPES.includes(x.type) ? x.type : 'Fee', date: dateOk(x.date), quantity: fin(x.quantity), price: fin(x.price), currency: curOk(x.currency), notes: txt(x.notes, 300) })),
+    transactions: (Array.isArray(saved.transactions) ? saved.transactions : []).map(x => ({ id: idOk(x.id) || uid(), holdingId: idOk(x.holdingId), assetName: txt(x.assetName), type: TX_TYPES.includes(x.type) ? x.type : 'Fee', date: dateOk(x.date), quantity: fin(x.quantity), price: fin(x.price), currency: curOk(x.currency), notes: txt(x.notes, 300), ...(x.basis != null && x.basis !== '' && Number.isFinite(Number(x.basis)) ? { basis: Math.max(0, Number(x.basis)) } : {}), ...(x.applied === false ? { applied: false } : {}) })),
     goals: (Array.isArray(saved.goals) ? saved.goals : []).map(g => ({ id: idOk(g.id) || uid(), name: txt(g.name), target: fin(g.target), currency: curOk(g.currency), date: dateOk(g.date) })),
     history: (Array.isArray(saved.history) ? saved.history : []).map(x => ({ d: dateOk(x.d), v: fin(x.v), c: fin(x.c) })).filter(x => x.d).sort((a, b) => a.d.localeCompare(b.d)),
-    settings: { baseCurrency: curOk(ss.baseCurrency), name: nameSet ? txt(ss.name, 24) : '', nameSet, photo: photoOk(ss.photo), lang: ss.lang === 'sw' ? 'sw' : (ss.lang === 'en' ? 'en' : s.settings.lang), rates, lastBackup: ss.lastBackup ? txt(ss.lastBackup, 40) : null, lastUpdatePrompt: ss.lastUpdatePrompt && !Number.isNaN(Date.parse(ss.lastUpdatePrompt)) ? txt(ss.lastUpdatePrompt, 40) : new Date().toISOString() },
+    watchlist: (Array.isArray(saved.watchlist) ? saved.watchlist : []).map(x => ({ id: idOk(x.id) || uid(), name: txt(x.name), symbol: txt(x.symbol, 16), category: CATS.includes(x.category) ? x.category : 'Custom', currency: curOk(x.currency), targetPrice: Math.max(0, fin(x.targetPrice)), currentPrice: Math.max(0, fin(x.currentPrice)), direction: x.direction === 'above' ? 'above' : 'below', notes: txt(x.notes, 300) })).filter(x => x.name),
+    calendar: (Array.isArray(saved.calendar) ? saved.calendar : []).map(x => ({ id: idOk(x.id) || uid(), title: txt(x.title), date: dateOk(x.date), type: ['Dividend','Review','Maturity','Reminder','Recurring'].includes(x.type) ? x.type : 'Reminder', amount: Math.max(0, fin(x.amount)), currency: curOk(x.currency), notes: txt(x.notes, 300), done: !!x.done })).filter(x => x.title && x.date),
+    settings: { baseCurrency: curOk(ss.baseCurrency), name: nameSet ? txt(ss.name, 24) : '', nameSet, photo: photoOk(ss.photo), lang: ss.lang === 'sw' ? 'sw' : (ss.lang === 'en' ? 'en' : s.settings.lang), rates, lastBackup: ss.lastBackup ? txt(ss.lastBackup, 40) : null, pin: pinOk(ss.pin) },
   };
 }
 const ui = { view: 'home', range: '1W', perfSel: null, lineSel: null, breakTab: 'asset', breakSel: null, insTab: 'all', marketSel: null, search: '', cat: 'all', txFilter: 'all', editName: false };
@@ -153,6 +160,19 @@ function totals() {
   t.pl = t.value - t.cost; t.roi = t.cost ? (t.pl / t.cost) * 100 : 0;
   return t;
 }
+function financialSummary() {
+  const raw = calculateFinancials(state.holdings, state.transactions);
+  const convert = key => {
+    let total = 0, missing = [];
+    for (const row of raw.currencies) {
+      const value = conv(row[key], row.currency);
+      if (value == null) missing.push(row.currency); else total += value;
+    }
+    return { value: total, missing: [...new Set(missing)] };
+  };
+  return { raw, market: convert('marketValue'), cost: convert('investedCost'), realized: convert('realized'), unrealized: convert('unrealized'), dividends: convert('dividends'), fees: convert('fees'), net: convert('netProfit'), cash: convert('cashNetFlow') };
+}
+
 function snapshot() {
   const t = totals();
   if (!t.active.length) return;
@@ -235,6 +255,8 @@ function viewHome() {
     <button class="chip" data-action="tx" data-v="Withdrawal">${icon.withdraw}${tr('withdraw')}</button>
     <button class="chip" data-nav="insights">${icon.spark}${tr('rebalance')}</button>
   </div>
+  <div class="chips scroll"><button class="chip sm" data-nav="watchlist">${tr('watchlist')}</button><button class="chip sm" data-nav="calendar">${tr('calendar')}</button><button class="chip sm" data-nav="analytics">${tr('analytics')}</button><button class="chip sm" data-nav="reports">${tr('reports')}</button></div>
+  ${upcomingCard()}
   <article class="card">
     ${head(icon.bars, tr('perfTitle'), 'nav:portfolio')}
     <div class="row-between"><div class="big">${money(t.value)}</div>${seg(Object.keys(RANGES).map(k => [k, k]), ui.range, 'range')}</div>
@@ -256,7 +278,39 @@ function viewHome() {
       <button class="card mini" data-action="${g ? 'nav:profile' : 'goal'}"><span class="ico">${icon.target}</span><div class="big">${gp == null ? '—' : Math.round(gp) + '%'}</div><small>${g ? tr('goalProg') : tr('setGoal')}</small></button>
       <article class="card mini"><span class="ico">${icon.shield}</span><div class="big">${t.value ? Math.round(lowShare * 100) + '%' : '—'}</div><small>${tr('lowRisk')}</small></article>
     </div>
-  </div>`;
+  </div>
+  ${financeCard()}`;
+}
+
+const payRow = (k, v, cls = '') => `<div class="pay-row"><span>${k}</span><b class="${cls}">${v}</b></div>`;
+function financeCard() {
+  const f = financialSummary(), miss = [...new Set([...f.net.missing, ...f.cash.missing])];
+  return `<article class="card finance-card">
+    ${head(icon.coins, tr('financialSummary'), 'nav:analytics')}
+    <small class="muted">${tr('netProfit')}</small>
+    <div class="big ${f.net.value >= 0 ? 'up' : 'dn'}" style="font-size:24px;margin:2px 0 10px">${money(f.net.value)}</div>
+    <div class="pay" style="margin:0">
+      ${payRow(tr('realizedProfit'), money(f.realized.value))}
+      ${payRow(tr('unrealizedProfit'), money(f.unrealized.value))}
+      ${payRow(tr('dividends'), money(f.dividends.value))}
+      ${payRow(tr('fees'), money(f.fees.value))}
+      ${payRow(tr('cashNetFlow'), money(f.cash.value))}
+    </div>
+    ${miss.length ? `<p class="warn">${tr('financeMissingRates', { c: miss.join(', ') })}</p>` : ''}
+    ${f.raw.unmatchedSales > 0 ? `<p class="warn">${tr('unmatchedSalesNote')}</p>` : ''}
+  </article>`;
+}
+function upcomingEvents() {
+  return state.calendar.filter(x => !x.done && daysBetween(today(), x.date) <= 7).sort((a, b) => a.date.localeCompare(b.date));
+}
+function upcomingCard() {
+  const ev = upcomingEvents(); if (!ev.length) return '';
+  const lbl = x => { const d = daysBetween(today(), x.date); return d < 0 ? `<span class="dn">${tr('evOverdue')}</span>` : d === 0 ? `<span class="up">${tr('evToday')}</span>` : `<span class="up">${tr('evSoon', { d })}</span>`; };
+  return `<article class="card upc">
+    ${head(icon.bell, tr('upcTitle'), 'nav:calendar')}
+    ${ev.slice(0, 2).map(x => `<button class="up-row" data-nav="calendar"><b>${esc(x.title)}</b>${lbl(x)}</button>`).join('')}
+    ${ev.length > 2 ? `<small class="muted">${tr('upcMore', { n: ev.length - 2 })}</small>` : ''}
+  </article>`;
 }
 
 function breakData(t) {
@@ -278,7 +332,7 @@ function viewPortfolio() {
   const bbars = shares.map((x, i) => `<button class="vbar ${i === bsel ? 'sel' : ''}" data-action="bsel" data-v="${i}"><div class="vb-col"><i style="height:${Math.max(4, (x.p / top) * 100)}%">${i === bsel ? `<em>${x.p.toFixed(0)}%</em>` : ''}</i></div><span>${esc(String(x.k).slice(0, 6))}</span></button>`).join('');
   const txs = [...state.transactions].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 3);
   return `
-  <header class="page-h"><h1>${tr('overview')}</h1><button class="round-btn lime-ic" data-action="holding" aria-label="Add">${icon.plus}</button></header>
+  <header class="page-h"><h1>${tr('overview')}</h1><div class="hello-r"><button class="round-btn" data-action="prices" aria-label="${tr('updPrices')}">${icon.refresh}</button><button class="round-btn lime-ic" data-action="holding" aria-label="Add">${icon.plus}</button></div></header>
   <article class="card">
     <div class="row-between top"><div><small class="muted">${tr('totalValue')}</small><div class="big">${money(t.value)}</div></div>
       <div class="pills"><span class="pill ${ch.today >= 0 ? 'up' : 'dn'}">${ch.today >= 0 ? '▲' : '▼'} ${pct(ch.today)}<small>${tr('today')}</small></span><span class="pill ${ch.week >= 0 ? 'up' : 'dn'}">${ch.week >= 0 ? '▲' : '▼'} ${pct(ch.week)}<small>${tr('thisWeek')}</small></span></div></div>
@@ -322,7 +376,7 @@ function viewActivity() {
     if (x.type === 'Withdrawal') net[x.currency] = (net[x.currency] || 0) - txTotal(x);
   });
   const fmtG = o => { const e = Object.entries(o); return e.length ? e.map(([c, v]) => money(v, c)).join(' · ') : money(0); };
-  const t = totals(), rois = t.items.map(x => metrics(x.h).roi), avg = rois.length ? rois.reduce((a, b) => a + b, 0) / rois.length : 0;
+  const t = totals(), avg = t.roi;   // weighted by invested amount
   const types = ['all', 'Buy', 'Sell', 'Dividend', 'Fee', 'Deposit', 'Withdrawal'];
   const list = [...state.transactions].filter(x => ui.txFilter === 'all' || x.type === ui.txFilter).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   return `
@@ -342,6 +396,7 @@ function insightData() {
   t.missing.forEach(c => alerts.push(tr('noRate', { c })));
   if (cats[0] && cats[0].share > 0.6 && t.items.length > 1) alerts.push(tr('alConc', { c: cn(cats[0].k), p: Math.round(cats[0].share * 100) }));
   t.items.forEach(({ h }) => { const m = metrics(h); if (m.roi <= -10) alerts.push(tr('alLoss', { n: h.name, p: Math.abs(m.roi).toFixed(1) })); });
+  state.watchlist.filter(watchHit).forEach(w => alerts.push(tr('alWatch', { n: w.name, p: money(w.currentPrice, w.currency) })));
   const lb = state.settings.lastBackup;
   if (state.holdings.length && (!lb || (Date.now() - new Date(lb).getTime()) / 864e5 > 30)) alerts.push(tr('alBackup'));
   const tip = tr(['tip1', 'tip2', 'tip3', 'tip4'][Math.floor(Date.now() / 864e5) % 4]);
@@ -373,6 +428,122 @@ function viewInsights() {
   <div class="chips scroll">${tabs.map(([k, l, n]) => `<button class="chip sm ${ui.insTab === k ? 'white' : ''}" data-action="itab" data-v="${k}">${l} (${n})</button>`).join('')}</div>
   ${shown.map(c => c.html).join('')}`;
 }
+
+
+/* ───────────── watchlist ───────────── */
+const watchHit = w => w.targetPrice > 0 && w.currentPrice > 0 && (w.direction === 'above' ? w.currentPrice >= w.targetPrice : w.currentPrice <= w.targetPrice);
+function viewWatchlist() {
+  const rows = state.watchlist.map(w => `<article class="card watch">
+    <button class="watch-main" data-action="watchedit" data-v="${w.id}">
+      <div class="row-between"><div><b>${esc(w.name)}${w.symbol ? ` <span class="muted">· ${esc(w.symbol)}</span>` : ''}</b><small class="muted">${w.currency}</small></div><span class="ico">${icon.edit}</span></div>
+      <div class="wcols"><div><small class="muted">${tr('watchPrice')}</small><div class="big sm">${money(w.currentPrice, w.currency)}</div></div><div><small class="muted">${tr('targetPrice')} · ${w.direction === 'above' ? tr('watchAbove') : tr('watchBelow')}</small><div class="big sm">${w.targetPrice ? money(w.targetPrice, w.currency) : '—'}</div></div></div>
+    </button>
+    ${watchHit(w) ? `<p class="alert">${w.direction === 'above' ? tr('watchReachedAbove') : tr('watchReachedBelow')}</p>` : ''}
+    ${w.notes ? `<p class="note">${esc(w.notes)}</p>` : ''}
+  </article>`).join('');
+  return `<header class="page-h"><h1>${tr('watchlist')}</h1><button class="round-btn lime-ic" data-action="watchadd" aria-label="Add">${icon.plus}</button></header><p class="muted sub">${tr('watchOfflineNote')}</p>${rows || `<article class="card">${empty(tr('watchEmpty'))}</article>`}<button class="btn dark wide" data-nav="portfolio">${tr('backPortfolio')}</button>`;
+}
+function watchModal(w) {
+  const edit = !!w;
+  modalCard(`<h2 class="mc-title">${tr(edit ? 'watchEdit' : 'watchAddTitle')}</h2>
+    <form id="watch-form" class="form-grid mc-form" data-id="${edit ? w.id : ''}">
+      ${edit ? `<div class="full mc-sub"><b>${esc(w.name)}</b> <span class="muted">${w.currency}</span></div>` : `<label class="full"><span>${tr('assetName')}</span><input name="name" required maxlength="80"></label>
+      <label><span>${tr('symbol')}</span><input name="symbol" maxlength="16"></label>
+      <label><span>${tr('currency')}</span><select name="currency">${currencies.map(c => `<option value="${c}" ${c === base() ? 'selected' : ''}>${c}</option>`).join('')}</select></label>`}
+      <label><span>${tr('watchPrice')}</span><input name="currentPrice" type="number" inputmode="decimal" min="0" step="any" required value="${edit ? w.currentPrice : ''}"></label>
+      <label><span>${tr('targetPrice')}</span><input name="targetPrice" type="number" inputmode="decimal" min="0" step="any" value="${edit && w.targetPrice ? w.targetPrice : ''}" placeholder="0"></label>
+      <label class="full"><span>${tr('alertWhen')}</span><select name="direction"><option value="below" ${!edit || w.direction !== 'above' ? 'selected' : ''}>${tr('dirBelow')}</option><option value="above" ${edit && w.direction === 'above' ? 'selected' : ''}>${tr('dirAbove')}</option></select></label>
+      <button class="btn lime wide full" type="submit">${tr('save')}</button>
+      ${edit ? `<button type="button" class="btn danger wide full" data-action="watchdel" data-v="${w.id}">${icon.trash}${tr('delete')}</button>` : ''}
+    </form>`);
+}
+
+/* ───────────── calendar ───────────── */
+const addMonths = (s, n) => { const [y, m, d] = s.split('-').map(Number); const t = new Date(y, m - 1 + n, 1); const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate(); t.setDate(Math.min(d, last)); return ymd(t); };
+function viewCalendar() {
+  const list = [...state.calendar].sort((a, b) => (a.done - b.done) || a.date.localeCompare(b.date));
+  const rows = list.map(x => {
+    const d = daysBetween(today(), x.date);
+    const badge = x.done ? '' : d < 0 ? `<span class="dn">${tr('evOverdue')}</span>` : d === 0 ? `<span class="up">${tr('evToday')}</span>` : d <= 7 ? `<span class="up">${tr('evSoon', { d })}</span>` : '';
+    return `<article class="card ev ${x.done ? 'is-done' : ''}">
+      <div class="row-between"><div><small class="muted">${esc(dayLabel(x.date, { month: 'short', day: 'numeric', year: 'numeric' }))} · ${esc(tr('ev_' + x.type))}${badge ? ' · ' + badge : ''}</small><h3>${esc(x.title)}</h3></div>
+      <button class="btn ${x.done ? 'lime' : 'dark'} sm" data-action="eventdone" data-v="${x.id}">${x.done ? tr('done') : tr('markDone')}</button></div>
+      ${x.type === 'Recurring' ? `<small class="muted">${tr('evRepeat')}</small>` : ''}
+      ${x.amount ? `<p class="note">${money(x.amount, x.currency)}</p>` : ''}
+      ${x.notes ? `<p class="muted" style="margin:6px 0 0">${esc(x.notes)}</p>` : ''}
+      <button class="link" data-action="eventdel" data-v="${x.id}">${tr('delete')}</button></article>`;
+  }).join('');
+  return `<header class="page-h"><h1>${tr('calendar')}</h1><button class="round-btn lime-ic" data-action="eventadd" aria-label="Add">${icon.plus}</button></header><p class="muted sub">${tr('calendarOfflineNote')}</p>${rows || `<article class="card">${empty(tr('calendarEmpty'))}</article>`}<button class="btn dark wide" data-nav="home">${tr('backHome')}</button>`;
+}
+function eventModal() {
+  modalCard(`<h2 class="mc-title">${tr('eventAddTitle')}</h2>
+    <form id="event-form" class="form-grid mc-form">
+      <label class="full"><span>${tr('eventTitlePrompt')}</span><input name="title" required maxlength="100"></label>
+      <label><span>${tr('date')}</span><input name="date" type="date" value="${today()}" required></label>
+      <label><span>${tr('type')}</span><select name="type">${['Reminder', 'Dividend', 'Review', 'Maturity', 'Recurring'].map(k => `<option value="${k}">${tr('ev_' + k)}</option>`).join('')}</select></label>
+      <label class="full"><span>${tr('notes')}</span><textarea name="notes" rows="2" maxlength="300"></textarea></label>
+      <button class="btn lime wide full" type="submit">${tr('save')}</button>
+    </form>`);
+}
+
+/* ───────────── manual price updates ───────────── */
+function pricesModal() {
+  if (!state.holdings.length) { notify(tr('nAddFirst')); return; }
+  modalCard(`<h2 class="mc-title">${tr('updPrices')}</h2><p class="rem-n">${tr('updPricesNote')}</p>
+    <form id="prices-form" class="mc-list">
+      ${state.holdings.map(h => `<label class="price-row"><span><b>${esc(h.name)}</b><small>${h.currency}</small></span><input name="p_${h.id}" type="number" inputmode="decimal" min="0" step="any" required value="${h.currentPrice}"></label>`).join('')}
+      <button class="btn lime wide" type="submit">${tr('save')}</button>
+    </form>`);
+}
+
+/* ───────────── analytics & reports ───────────── */
+function viewAnalytics() {
+  const f = financialSummary(), t = totals(), cats = shareList(t), largest = cats[0];
+  const concentration = cats.reduce((a, x) => a + x.share * x.share, 0);
+  const risk = concentration > .65 ? tr('riskHigh') : concentration > .35 ? tr('riskModerate') : tr('riskSpread');
+  const perf = t.items.map(({ h }) => ({ h, m: metrics(h) })).filter(x => x.m.cost > 0).sort((a, b) => b.m.roi - a.m.roi);
+  const best = perf.filter(x => x.m.roi > 0).slice(0, 3), worst = [...perf].reverse().filter(x => x.m.roi < 0).slice(0, 3);
+  const pr = x => `<div class="row-between" style="padding:7px 0"><span>${esc(x.h.symbol || x.h.name)}</span><b class="${x.m.roi >= 0 ? 'up' : 'dn'}">${pct(x.m.roi)}</b></div>`;
+  const miss = [...new Set([...f.net.missing, ...f.cash.missing])];
+  return `<header class="page-h"><div class="hello-r"><button class="round-btn" data-nav="home" aria-label="Back">${icon.back}</button><h1>${tr('analytics')}</h1></div></header>
+  <article class="card"><small class="muted">${tr('netProfit')}</small><div class="big ${f.net.value >= 0 ? 'up' : 'dn'}">${money(f.net.value)}</div>
+    <div class="pay" style="margin:12px 0 0">${payRow(tr('realizedProfit'), money(f.realized.value))}${payRow(tr('unrealizedProfit'), money(f.unrealized.value))}${payRow(tr('dividends'), money(f.dividends.value))}${payRow(tr('fees'), money(f.fees.value))}</div>
+    ${miss.length ? `<p class="warn">${tr('financeMissingRates', { c: miss.join(', ') })}</p>` : ''}</article>
+  ${best.length || worst.length ? `<article class="card">${best.length ? `<h3>${tr('perfBest')}</h3>${best.map(pr).join('')}` : ''}${worst.length ? `<h3 style="margin-top:${best.length ? 14 : 0}px">${tr('perfWorst')}</h3>${worst.map(pr).join('')}` : ''}</article>` : ''}
+  <article class="card"><h3>${tr('riskOverview')}</h3><div class="big sm">${risk}</div><p class="note">${tr('riskExplain')}</p><div class="meter"><i style="width:${Math.min(100, concentration * 100)}%"></i></div><small class="muted">${tr('concentrationScore')}: ${(concentration * 100).toFixed(1)}%</small>${largest ? `<p class="note">${tr('largestCategory', { c: cn(largest.k), p: (largest.share * 100).toFixed(1) })}</p>` : ''}</article>
+  <article class="card"><h3>${tr('cashFlow')}</h3><div class="big sm">${money(f.cash.value)}</div><p class="muted">${tr('cashFlowExplain')}</p></article>
+  <button class="btn lime wide" data-action="reports">${tr('openReports')}</button>`;
+}
+function viewReports() {
+  const f = financialSummary(), rows = f.raw.currencies;
+  const miss = [...new Set(['market', 'cost', 'net', 'cash'].flatMap(k => f[k].missing))];
+  const lines = [['market', 'marketValue'], ['cost', 'investedCost'], ['realized', 'realizedProfit'], ['unrealized', 'unrealizedProfit'], ['dividends', 'dividends'], ['fees', 'fees'], ['net', 'netProfit'], ['cash', 'cashNetFlow']];
+  return `<header class="page-h"><div class="hello-r"><button class="round-btn" data-nav="analytics" aria-label="Back">${icon.back}</button><h1>${tr('reports')}</h1></div></header>
+  <article class="card"><h3 style="margin-bottom:6px">${tr('reportSummary')}</h3><div class="pay" style="margin:8px 0 0">${lines.map(([k, l]) => payRow(tr(l), money(f[k].value))).join('')}</div>
+    ${miss.length ? `<p class="warn">${tr('financeMissingRates', { c: miss.join(', ') })}</p>` : ''}</article>
+  <article class="card"><h3 style="margin-bottom:6px">${tr('currencyBreakdown')}</h3>${rows.length ? `<div class="pay" style="margin:8px 0 0">${rows.map(x => payRow(x.currency + ' · ' + tr('netProfit'), money(x.netProfit, x.currency))).join('')}</div>` : empty(tr('noReportData'))}</article>
+  <button class="btn lime wide" data-action="csvexport">${tr('exportCsv')}</button><button class="btn dark wide" data-action="txexport">${tr('exportTransactions')}</button><p class="muted sub" style="margin-top:12px">${tr('reportOfflineNote')}</p>`;
+}
+const csvCell = v => { if (typeof v === 'number') return String(v); let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; };   // stops spreadsheet formula injection
+async function exportCsv(filename, rows) {
+  const csv = '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
+  try {
+    if (Capacitor.isNativePlatform()) {     // Android WebView cannot download blob links, so use the share sheet
+      const saved = await Filesystem.writeFile({ path: filename, data: csv, directory: Directory.Cache, encoding: 'utf8' });
+      await Share.share({ title: filename, url: saved.uri, dialogTitle: tr('exportCsv') });
+    } else {
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), a = document.createElement('a');
+      a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    return true;
+  } catch (e) { if (!String(e?.message || e).toLowerCase().includes('cancel')) notify(tr('csvFail')); return false; }
+}
+const exportReportCsv = () => {
+  const f = financialSummary(), rows = [['Currency', 'Market Value', 'Invested Cost', 'Realized P&L', 'Unrealized P&L', 'Dividends', 'Fees', 'Net Profit', 'Net Cash Flow']];
+  f.raw.currencies.forEach(x => rows.push([x.currency, x.marketValue, x.investedCost, x.realized, x.unrealized, x.dividends, x.fees, x.netProfit, x.cashNetFlow]));
+  return exportCsv(`investment-summary-${today()}.csv`, rows);
+};
+const exportTransactionsCsv = () => exportCsv(`investment-transactions-${today()}.csv`, [['Date', 'Type', 'Asset', 'Quantity', 'Unit Price / Amount', 'Total', 'Currency', 'Notes'], ...state.transactions.map(x => [x.date, x.type, x.assetName, x.quantity, x.price, txTotal(x), x.currency, x.notes])]);
 
 function viewProfile() {
   const t = totals(), cur = ccyInUse(), s = state.settings;
@@ -465,6 +636,14 @@ function viewSettings() {
     <p class="note" style="margin:14px 0 0">${vaultOn ? tr('encOn') : tr('encOff')}</p>
   </article>
   <article class="card">
+    ${head(icon.lock, tr('pinTitle'))}
+    <p class="note">${tr('pinNote')}</p>
+    <p class="note" style="margin:0 0 10px"><b class="${state.settings.pin ? 'up' : ''}">${state.settings.pin ? tr('pinStatusOn') : tr('pinStatusOff')}</b></p>
+    ${state.settings.pin
+      ? `<button class="btn dark wide" data-action="pinchange" style="margin-top:0">${tr('pinChangeBtn')}</button><button class="btn danger wide" data-action="pinoff">${tr('pinOffBtn')}</button>`
+      : `<button class="btn lime wide" data-action="pinset" style="margin-top:0">${tr('pinSetBtn')}</button>`}
+  </article>
+  <article class="card">
     ${head(icon.shield, tr('privacy'))}
     <p class="note">${tr('privacyNote')}</p>
     <button class="btn dark wide" data-nav="privacy" style="margin-top:0">${icon.doc}${tr('privacyBtn')}</button>
@@ -497,10 +676,10 @@ function applyI18n() {
   document.querySelectorAll('[data-i18n-ph]').forEach(e => { e.placeholder = tr(e.dataset.i18nPh); });
 }
 function render() {
-  const fn = { home: viewHome, portfolio: viewPortfolio, activity: viewActivity, insights: viewInsights, profile: viewProfile, settings: viewSettings, privacy: viewPrivacy }[ui.view];
+  const fn = { home: viewHome, portfolio: viewPortfolio, activity: viewActivity, insights: viewInsights, profile: viewProfile, settings: viewSettings, privacy: viewPrivacy, watchlist: viewWatchlist, calendar: viewCalendar, analytics: viewAnalytics, reports: viewReports }[ui.view] || viewHome;
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${ui.view}`));
   $(`view-${ui.view}`).innerHTML = fn();
-  const act = (ui.view === 'settings' || ui.view === 'privacy') ? 'profile' : ui.view;
+  const act = ({ settings: 'profile', privacy: 'profile', watchlist: 'home', calendar: 'home', analytics: 'home', reports: 'home' })[ui.view] || ui.view;
   $('dock').innerHTML = NAV.map(([k, ic]) => `<button class="${k === act ? 'on' : ''}" data-nav="${k}" aria-label="${NAMES[k]}" ${k === act ? 'aria-current="page"' : ''}>${icon[ic]}</button>`).join('');
   document.querySelectorAll('[data-close]').forEach(b => { if (!b.innerHTML) b.innerHTML = icon.close; });
   applyI18n();
@@ -583,6 +762,84 @@ function askPassword({ title, text, yes, skip }) {
   });
 }
 
+/* ───────────── PIN app lock (offline, salted PBKDF2 hash) ───────────── */
+const LOCK_KEY = 'itp_lock_v1';
+let locked = false, hiddenAt = 0;
+const lockRead = () => { try { return JSON.parse(localStorage.getItem(LOCK_KEY)) || { fails: 0, until: 0 }; } catch (e) { return { fails: 0, until: 0 }; } };
+const lockWrite = o => { try { localStorage.setItem(LOCK_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ } };
+async function pinHash(pin, saltB64, iter) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']);
+  return b64(new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: unb64(saltB64), iterations: iter, hash: 'SHA-256' }, key, 256)));
+}
+async function makePin(pin) { const salt = b64(crypto.getRandomValues(new Uint8Array(16))); return { salt, hash: await pinHash(pin, salt, 150000), len: pin.length, iter: 150000 }; }
+async function checkPin(pin) { const p = state.settings.pin; return !!p && (await pinHash(pin, p.salt, p.iter || 150000)) === p.hash; }
+
+function pinDialog({ title, sub = '', len = 0, ok = false, cancelable = true, verify = null, footer = '', onForgot = null }) {
+  return new Promise(res => {
+    const max = len || 6, d = document.createElement('dialog'); d.className = 'pin-dialog';
+    let val = '', done = false, busy = false;
+    d.innerHTML = `<div class="pin-body"><h2 class="pin-t">${esc(title)}</h2><p class="pin-s">${esc(sub)}</p><div class="pin-dots"></div>
+      <div class="pin-keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" data-k="${n}">${n}</button>`).join('')}<button type="button" class="pk-aux" data-k="x">${cancelable ? esc(tr('cancel')) : ''}</button><button type="button" data-k="0">0</button><button type="button" class="pk-aux" data-k="b" aria-label="Delete">${icon.back}</button></div>
+      ${ok ? `<button type="button" class="btn lime wide" data-k="ok" disabled>${esc(tr('pinNext'))}</button>` : ''}${footer}</div>`;
+    document.body.appendChild(d);
+    const dots = d.querySelector('.pin-dots'), subEl = d.querySelector('.pin-s'), next = d.querySelector('[data-k=ok]');
+    const paint = () => { dots.innerHTML = Array.from({ length: max }, (_, i) => `<i class="${i < val.length ? 'on' : ''}"></i>`).join(''); if (next) next.disabled = val.length < 4; };
+    const finish = v => { if (done) return; done = true; try { d.close(); } catch (e) { /* closed */ } d.remove(); res(v); };
+    const submit = async () => {
+      if (busy) return; busy = true;
+      try { const err = verify ? await verify(val) : null; if (err) { subEl.textContent = err; subEl.classList.add('err'); val = ''; paint(); } else finish(val); }
+      finally { busy = false; }
+    };
+    d.addEventListener('click', async e => {
+      const k = e.target.closest('[data-k]')?.dataset.k; if (k == null) return;
+      if (k === 'b') { val = val.slice(0, -1); paint(); }
+      else if (k === 'x') { if (cancelable) finish(null); }
+      else if (k === 'ok') { if (val.length >= 4) submit(); }
+      else if (k === 'forgot') { if (onForgot && await onForgot()) finish(''); }
+      else if (/^\d$/.test(k) && val.length < max) { val += k; subEl.classList.remove('err'); paint(); if (len && val.length === len) submit(); }
+    });
+    d.addEventListener('cancel', e => { e.preventDefault(); if (cancelable) finish(null); });
+    d.addEventListener('close', () => { if (!done) { if (cancelable) finish(null); else d.showModal(); } });   // the lock screen cannot be closed with Back
+    paint(); d.showModal();
+  });
+}
+async function showLock() {
+  if (locked || !state.settings.pin) return;
+  locked = true;
+  await pinDialog({
+    title: tr('pinLocked'), sub: tr('pinEnter'), len: state.settings.pin.len, cancelable: false,
+    footer: `<button type="button" class="link pin-forgot" data-k="forgot">${esc(tr('pinForgot'))}</button>`,
+    verify: async p => {
+      const r = lockRead(), now = Date.now();
+      if (r.until > now) return tr('pinWait', { s: Math.ceil((r.until - now) / 1000) });
+      if (await checkPin(p)) { lockWrite({ fails: 0, until: 0 }); return null; }
+      const fails = r.fails + 1, until = fails >= 5 ? now + Math.min(300, 30 * 2 ** (fails - 5)) * 1000 : 0;
+      lockWrite({ fails, until });
+      return until ? tr('pinWait', { s: Math.ceil((until - now) / 1000) }) : tr('pinWrong');
+    },
+    onForgot: async () => {
+      if (!await confirmBox(tr('pinForgotT'), tr('pinForgotX'), tr('erase'))) return false;
+      const keep = state.settings; state = fresh(); state.settings.lang = keep.lang; lockWrite({ fails: 0, until: 0 });
+      await persist(); render(); notify(tr('nErased')); return true;
+    },
+  });
+  locked = false;
+  maybeShowReminder();
+}
+async function pinSetup(changed) {
+  const p1 = await pinDialog({ title: tr('pinNew'), ok: true });
+  if (!p1) return;
+  const p2 = await pinDialog({ title: tr('pinConfirm'), len: p1.length, verify: async v => (v === p1 ? null : tr('pinMismatch')) });
+  if (!p2) return;
+  state.settings.pin = await makePin(p1); lockWrite({ fails: 0, until: 0 });
+  await persist(); render(); notify(tr(changed ? 'pinChangedOk' : 'pinSetOk'));
+}
+const pinCurrent = () => pinDialog({ title: tr('pinCurrent'), len: state.settings.pin.len, verify: async v => ((await checkPin(v)) ? null : tr('pinWrong')) });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hiddenAt = Date.now();
+  else if (state.settings.pin && !locked && hiddenAt && Date.now() - hiddenAt > APP_CONFIG.AUTO_LOCK_SECONDS * 1000) showLock();
+});
+
 /* ───────────── monthly update reminder (localStorage) ───────────── */
 const UPD_KEY = 'itp_update_v1';
 let memUpd = null, reminderShown = false;
@@ -643,7 +900,7 @@ async function removeHolding(id) {
   await persist(); render(); notify(tr('nDeleted'));
 }
 async function exportBackup() {
-  const raw = JSON.stringify({ app: 'Investment Tracker Pro', schemaVersion: 3, exportedAt: new Date().toISOString(), ...state }, null, 2);
+  const raw = JSON.stringify({ app: 'Investment Tracker Pro', schemaVersion: 4, exportedAt: new Date().toISOString(), ...state, settings: { ...state.settings, pin: null } }, null, 2);
   const ans = await askPassword({ title: tr('pwExportT'), text: tr('pwExportX'), yes: tr('pwEncrypt'), skip: tr('pwNone') });
   if (!ans) return;
   let json = raw, filename = `investment-tracker-backup-${today()}.json`;
@@ -669,7 +926,7 @@ async function restoreBackup(file) {
     }
     if (!data || data.app !== 'Investment Tracker Pro' || !Array.isArray(data.holdings) || !Array.isArray(data.transactions) || !Array.isArray(data.goals)) throw new Error('Invalid backup');
     if (!await confirmBox(tr('cRestore'), tr('cRestoreT'), tr('restore'))) return;
-    state = merge(data); await persist(); render(); notify(tr('nRestored'));
+    const keepPin = state.settings.pin; state = merge(data); state.settings.pin = keepPin; await persist(); render(); notify(tr('nRestored'));
   } catch (e) { notify(tr('nBadBackup')); }
 }
 async function setPhoto(file) {
@@ -702,6 +959,22 @@ document.addEventListener('click', async e => {
     case 'lang': state.settings.lang = v; await persist(); render(); break;
     case 'refresh': await persist(); render(); notify(tr('nUpdated')); break;
     case 'searchgo': go('portfolio'); setTimeout(() => $('search')?.focus(), 50); break;
+    case 'prices': pricesModal(); break;
+    case 'pinset': await pinSetup(false); break;
+    case 'pinchange': if (await pinCurrent()) await pinSetup(true); break;
+    case 'pinoff': if (await pinCurrent()) { state.settings.pin = null; await persist(); render(); notify(tr('pinOffOk')); } break;
+    case 'watchadd': watchModal(); break;
+    case 'watchedit': { const w = state.watchlist.find(x => x.id === v); if (w) watchModal(w); break; }
+    case 'watchdel': if (await confirmBox(tr('sure'), '', tr('delete'))) { state.watchlist = state.watchlist.filter(x => x.id !== v); document.querySelector('.mcard')?.close(); await persist(); render(); notify(tr('nWatchSaved')); } break;
+    case 'eventadd': eventModal(); break;
+    case 'eventdone': { const x = state.calendar.find(e => e.id === v); if (!x) break;
+      if (x.type === 'Recurring' && !x.done) { do { x.date = addMonths(x.date, 1); } while (x.date < today()); await persist(); render(); notify(tr('nEventNext', { d: x.date })); }
+      else { x.done = !x.done; await persist(); render(); }
+      break; }
+    case 'eventdel': state.calendar = state.calendar.filter(x => x.id !== v); await persist(); render(); break;
+    case 'reports': go('reports'); break;
+    case 'csvexport': if (await exportReportCsv()) notify(tr('reportExported')); break;
+    case 'txexport': if (await exportTransactionsCsv()) notify(tr('reportExported')); break;
     case 'holding': openHolding(); break;
     case 'tx': openTx(v); break;
     case 'goal': openGoal(); break;
@@ -729,7 +1002,7 @@ document.addEventListener('click', async e => {
     case 'checkupdates': modalCard(`<div class="rem-ic">${icon.refresh}</div><h2 class="rem-t">${tr('checkTitle')}</h2><p class="rem-p">${tr('checkMsg', { v: esc(APP_VERSION) })}</p><a class="btn lime wide" data-mlater href="${waLink(UPDATE_MESSAGE)}" target="_blank" rel="noopener">${CIC.wa}${tr('contactWa')}</a><button type="button" class="btn dark wide" data-mclose>${tr('close')}</button>`); break;
     case 'export': exportBackup(); break;
     case 'restore': $('restore-file').click(); break;
-    case 'erase': if (await confirmBox(tr('cErase'), tr('cEraseT'), tr('erase'))) { const keep = { ...state.settings }; state = fresh(); state.settings = { ...state.settings, name: keep.name, nameSet: keep.nameSet, photo: keep.photo, lang: keep.lang }; await persist(); render(); notify(tr('nErased')); } break;
+    case 'erase': if (await confirmBox(tr('cErase'), tr('cEraseT'), tr('erase'))) { const keep = { ...state.settings }; state = fresh(); state.settings = { ...state.settings, name: keep.name, nameSet: keep.nameSet, photo: keep.photo, lang: keep.lang, baseCurrency: keep.baseCurrency, pin: keep.pin }; await persist(); render(); notify(tr('nErased')); } break;
   }
 });
 
@@ -756,6 +1029,32 @@ $('restore-file').onchange = e => { if (e.target.files[0]) restoreBackup(e.targe
 $('photo-file').onchange = e => { if (e.target.files[0]) setPhoto(e.target.files[0]); e.target.value = ''; };
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog')?.close()));
 
+document.addEventListener('submit', async e => {
+  const id = e.target.id;
+  if (id === 'watch-form') {
+    e.preventDefault(); const fd = new FormData(e.target), wid = e.target.dataset.id;
+    const currentPrice = Number(fd.get('currentPrice') || 0), targetPrice = Number(fd.get('targetPrice') || 0);
+    const direction = fd.get('direction') === 'above' ? 'above' : 'below';
+    if (!Number.isFinite(currentPrice) || !Number.isFinite(targetPrice) || currentPrice < 0 || targetPrice < 0) { notify(tr('nValid')); return; }
+    if (wid) { const w = state.watchlist.find(x => x.id === wid); if (!w) return; Object.assign(w, { currentPrice, targetPrice, direction }); }
+    else {
+      const name = String(fd.get('name') || '').trim(); if (!name) { notify(tr('nValid')); return; }
+      state.watchlist.push({ id: uid(), name: name.slice(0, 80), symbol: String(fd.get('symbol') || '').trim().toUpperCase().slice(0, 16), category: 'Custom', currency: curOk(String(fd.get('currency') || base())), currentPrice, targetPrice, direction, notes: '' });
+    }
+    document.querySelector('.mcard')?.close(); await persist(); render(); notify(tr('nWatchSaved'));
+  } else if (id === 'event-form') {
+    e.preventDefault(); const fd = new FormData(e.target), title = String(fd.get('title') || '').trim(), date = String(fd.get('date') || '');
+    if (!title || !dateOk(date)) { notify(tr('nValid')); return; }
+    const type = ['Reminder', 'Dividend', 'Review', 'Maturity', 'Recurring'].includes(fd.get('type')) ? fd.get('type') : 'Reminder';
+    state.calendar.push({ id: uid(), title: title.slice(0, 100), date, type, amount: 0, currency: base(), notes: String(fd.get('notes') || '').slice(0, 300), done: false });
+    document.querySelector('.mcard')?.close(); await persist(); render(); notify(tr('nEventSaved'));
+  } else if (id === 'prices-form') {
+    e.preventDefault(); const fd = new FormData(e.target);
+    state.holdings.forEach(h => { const val = Number(fd.get('p_' + h.id)); if (Number.isFinite(val) && val >= 0) { h.currentPrice = val; h.updatedAt = new Date().toISOString(); } });
+    document.querySelector('.mcard')?.close(); await persist(); render(); notify(tr('nPricesSaved'));
+  }
+});
+
 $('holding-form').onsubmit = async e => {
   e.preventDefault();
   const id = $('holding-id').value;
@@ -771,13 +1070,14 @@ $('tx-form').onsubmit = async e => {
   const h = state.holdings.find(x => x.id === hid), trade = type === 'Buy' || type === 'Sell';
   if (price < 0 || q < 0 || (trade && q <= 0)) { notify(tr('nValid')); return; }
   if (trade && !h) { notify(tr('nChoose')); return; }
+  const basisAtSale = type === 'Sell' && h ? num(h.buyPrice) : 0;   // average cost per unit when the sale happens
   if (trade && $('tx-apply').checked) {
     const q0 = num(h.quantity);
     if (type === 'Sell') { if (q > q0 + 1e-9) { notify(tr('nOnly', { q: q0.toLocaleString() })); return; } h.quantity = Math.max(0, q0 - q); }
     else { h.buyPrice = (q0 * num(h.buyPrice) + q * price) / (q0 + q); h.quantity = q0 + q; }
     h.updatedAt = new Date().toISOString();
   }
-  state.transactions.push({ id: uid(), holdingId: h?.id || '', assetName: h?.name || '', type, date: $('tx-date').value || today(), quantity: trade ? q : 0, price, currency: h ? h.currency : $('tx-currency').value, notes: $('tx-notes').value.trim() });
+  state.transactions.push({ id: uid(), holdingId: h?.id || '', assetName: h?.name || '', type, date: $('tx-date').value || today(), quantity: trade ? q : 0, price, currency: h ? h.currency : $('tx-currency').value, notes: $('tx-notes').value.trim(), ...(type === 'Sell' ? { basis: basisAtSale, applied: $('tx-apply').checked } : {}) });
   await persist(); $('tx-dialog').close(); render(); notify(tr('nTxSaved'));
 };
 $('goal-form').onsubmit = async e => {
@@ -796,8 +1096,8 @@ document.addEventListener('dragstart', e => e.preventDefault());
 
 /* ───────────── on-screen keyboard handling ───────────── */
 const kbStyle = document.createElement('style');
-kbStyle.textContent = `dialog.sheet{margin-bottom:var(--kb,0px)!important}
-.sheet-body{max-height:calc(90dvh - var(--kb,0px))!important}
+kbStyle.textContent = `dialog.sheet,dialog.mcard{margin-bottom:var(--kb,0px)!important}
+.sheet-body,.mcard-body{max-height:calc(90dvh - var(--kb,0px))!important}
 html.kb .sheet-body{border-radius:28px!important;border-bottom:1px solid #262626!important;margin-bottom:8px}
 html.kb .dock{display:none!important}
 .app{padding-bottom:calc(110px + env(safe-area-inset-bottom) + var(--kb,0px))!important}`;
@@ -837,7 +1137,8 @@ async function start() {
   await initStorage();
   await persist();
   render();
+  const lockP = state.settings.pin ? showLock() : null;   // PIN screen opens on top before the splash fades
   await hideLoader();
-  maybeShowReminder();
+  if (!lockP) maybeShowReminder();
 }
 start().catch(() => { notify(tr('nStart')); $('loader')?.remove(); });

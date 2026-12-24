@@ -4,8 +4,8 @@
  * for users who install it.
  */
 export const APP_CONFIG = {
-  CURRENT_APP_VERSION: '1.0.0',
-  LAST_UPDATE_DATE: '2026-12-17',          // date this version was released (shown in Settings)
+  CURRENT_APP_VERSION: '1.1.0',
+  LAST_UPDATE_DATE: '2026-12-22',          // date this version was released (shown in Settings)
 
   DEVELOPER_WHATSAPP: '255781861850',      // international format, digits only, no "+"
   DEVELOPER_EMAIL: 'info.germtech@gmail.com',
@@ -16,6 +16,7 @@ export const APP_CONFIG = {
 
   REMINDER_DAYS: 30,                       // reminder appears this many days after installing this version
   REMIND_LATER_DAYS: 3,                    // "Remind me later" hides it for this many days
+  AUTO_LOCK_SECONDS: 45,                   // with a PIN set: lock again after the app was in the background this long
   TEST_INSTALL_DATE: '',                   // TESTING ONLY: e.g. '2026-10-01' simulates an old install. Leave '' in production.
 };
 

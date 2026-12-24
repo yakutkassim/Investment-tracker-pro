@@ -2,7 +2,7 @@
 // by `node scripts/gen-privacy.mjs`. Update PRIVACY_UPDATED whenever the text changes.
 import { APP_CONFIG } from './config.js';
 
-export const PRIVACY_UPDATED = '2026-12-17';
+export const PRIVACY_UPDATED = '2026-12-22';
 const WA = '+' + APP_CONFIG.DEVELOPER_WHATSAPP.replace(/^(\d{3})(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4');
 
 export const PRIVACY = {
@@ -21,6 +21,8 @@ export const PRIVACY = {
         'Profile and settings: display name, an optional profile photo, language, main currency and exchange rates you set.',
         'Value history: daily snapshots of your portfolio value, used to draw charts.',
         'Update reminder: the app version and the date it was installed, used to show a monthly reminder.',
+        'Watchlist and calendar: assets, target prices and events you add yourself.',
+        'App lock: if you turn on a PIN, only a salted, one-way hash of it is stored, never the PIN itself.',
       ], after: 'We do not collect this information. It is created by you and remains on your device.' },
       { h: 'How your data is protected', ul: [
         'Data is stored locally on your device. On Android it is encrypted with AES-256, using a key kept in the Android Keystore.',
@@ -66,6 +68,8 @@ export const PRIVACY = {
         'Wasifu na mipangilio: jina, picha ya wasifu (si lazima), lugha, sarafu kuu na viwango vya ubadilishaji ulivyoweka.',
         'Historia ya thamani: picha za kila siku za thamani ya portfolio yako, zinazotumika kuchora chati.',
         'Kumbusho la sasisho: toleo la programu na tarehe ilipowekwa, vinavyotumika kuonyesha kumbusho la kila mwezi.',
+        'Orodha ya kufuatilia na kalenda: mali, bei lengwa na matukio unayoongeza mwenyewe.',
+        'Kufuli ya programu: ukiwasha PIN, ni "hash" yake ya njia moja yenye chumvi pekee inayohifadhiwa, si PIN yenyewe.',
       ], after: 'Hatukusanyi taarifa hizi. Zinatengenezwa na wewe na zinabaki kwenye simu yako.' },
       { h: 'Jinsi data yako inavyolindwa', ul: [
         'Data inahifadhiwa ndani ya simu yako. Kwenye Android imesimbwa kwa AES-256, kwa ufunguo unaohifadhiwa kwenye Android Keystore.',

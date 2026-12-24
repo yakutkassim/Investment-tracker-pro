@@ -190,3 +190,34 @@ dialog.mcard::backdrop{background:rgba(0,0,0,.78);backdrop-filter:blur(5px)}
 .policy p{font-size:13px;line-height:1.6;color:#c8c8c8;margin:0 0 8px}
 .policy ul{margin:4px 0 8px;padding-left:18px;display:grid;gap:6px;font-size:13px;line-height:1.55;color:#c8c8c8}
 .policy li::marker{color:var(--lime)}
+
+/* ── v1.1: watchlist, calendar, price update, PIN lock ── */
+.form-grid .full{grid-column:1/-1}
+.mc-title{font-size:18px;font-weight:700;margin:4px 30px 14px;text-align:center}
+.mc-form,.mc-list{text-align:left}
+.mc-sub{font-size:14px;text-align:center}
+.mc-form .btn.wide{margin-top:4px}
+.mc-list{display:grid;gap:10px}
+.price-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.price-row span{display:grid;min-width:0}.price-row b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.price-row small{color:var(--muted);font-size:11px}
+.price-row input{width:132px;flex:none;background:#0a0a0a;border:1px solid #2a2a2a;border-radius:14px;color:#fff;padding:11px 12px;font:inherit;font-size:14px;outline:none;text-align:right}
+.price-row input:focus{border-color:var(--lime)}
+.watch-main{display:block;width:100%;text-align:left}
+.wcols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.wcols small{font-size:11px}
+.ev.is-done{opacity:.55}.ev h3{font-size:15px;margin:4px 0 2px}
+.up-row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:10px 0;border-top:1px solid #222;font-size:13px}
+.up-row b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.up-row span{flex:none;font-weight:700;font-size:12px}
+.finance-card .pay{padding:2px 14px}
+dialog.pin-dialog{border:0;padding:0;margin:0;width:100vw;max-width:none;height:100dvh;max-height:none;background:#000;color:#fff;overflow:auto}
+.pin-body{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px 28px calc(24px + env(safe-area-inset-bottom))}
+.pin-t{font-size:20px;font-weight:700;text-align:center}
+.pin-s{min-height:20px;font-size:13px;color:#8b8b8b;text-align:center;margin:0}.pin-s.err{color:var(--red)}
+.pin-dots{display:flex;gap:14px;margin:14px 0 20px}.pin-dots i{width:14px;height:14px;border-radius:50%;border:2px solid #444}.pin-dots i.on{background:var(--lime);border-color:var(--lime)}
+.pin-keys{display:grid;grid-template-columns:repeat(3,min(76px,22vw));gap:14px}
+.pin-keys button{height:min(76px,22vw);border-radius:50%;background:#141414;border:1px solid #262626;font-size:26px;font-weight:600;display:grid;place-items:center;text-align:center;padding:0}
+.pin-keys button:active{background:#262626}
+.pin-keys .pk-aux{background:transparent;border-color:transparent;font-size:13px;color:#aaa;font-weight:600}
+.pin-keys svg{width:24px;height:24px}
+.pin-body .btn.wide{max-width:280px;margin-top:16px}.pin-body .btn:disabled{opacity:.35}
+.pin-forgot{margin-top:18px;font-size:12px}
+.pin-dialog button:focus,.pin-dialog button:focus-visible{outline:none}.pin-body .btn:focus-visible{outline:2px solid #c9f31d;outline-offset:2px}
