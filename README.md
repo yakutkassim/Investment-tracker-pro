@@ -6,7 +6,12 @@ Offline-first investment tracker (Vite + Capacitor 7). Dark, lime-accent mobile 
 - **Home** – Portfolio Performance bars (1W/1M/3M/1Y), Asset Allocation gauge, Goal Progress, Low Risk
 - **Portfolio** – value line chart, Breakdown (Asset/Category/Currency), transactions, holdings list (add/edit/delete)
 - **Activity** – all transactions with filters and totals
+- **Financial Summary** – realized/unrealized P&L, dividends, fees and net cash flow by currency, converted using saved exchange rates
 - **Insights** – rebalance suggestion, market update, alerts, goal, tips (calculated on-device)
+- **Watchlist** – manually track assets, current prices and target-price alerts (offline; no live market feed)
+- **Investment Calendar** – record dividend dates, reviews, maturities and reminders
+- **Analytics** – category concentration indicator and financial performance breakdown
+- **Reports** – export financial summary and transaction history to CSV for Excel / Sheets
 - **Profile** – name, main currency, exchange rates, goals, backup/restore, erase data
 
 ## Build the APK on GitHub (no Android Studio needed)
@@ -29,6 +34,21 @@ npx cap sync android && npx cap open android
 - Multi-currency: set rates in Profile (1 EUR = x main currency). Holdings without a rate are left out of totals and flagged.
 - Buy/Sell transactions update quantity and average cost (can be switched off per transaction). Deleting a transaction does not reverse the holding.
 - Performance charts are built from daily value snapshots saved on this device, so history grows as you use the app.
+
+## Financial Engine notes
+- Realized profit is calculated from recorded Buy/Sell transactions using moving weighted-average cost, grouped by holding and currency.
+- Unrealized profit uses each holding's current quantity, average buy price and current price.
+- Dividends and fees are kept separate; net investment profit = realized + unrealized + dividends - fees.
+- Net cash flow = deposits + sale proceeds + dividends - purchases - withdrawals - fees. It is a movement total, not a live bank/cash balance because the app does not yet track an opening cash balance.
+- Older sales without matching recorded purchases are flagged; their realized profit is only calculated for the matched quantity. Existing manually entered holdings remain the source for current unrealized P&L.
+- Run calculation checks with `npm run test:finance`.
+
+## Extended tools (offline)
+- Watchlist and calendar items are stored in the same encrypted/local app state and included in JSON backups.
+- Watchlist prices are user-entered. The app does not fetch live prices or send push notifications.
+- The concentration score is a simple category-weight concentration indicator (sum of squared category shares), not a forecast or complete risk model.
+- Reports currently export CSV. PDF/XLSX generation and automatic recurring-transaction execution are not included in this build.
+- Calendar entries are reminders only; they do not automatically create transactions.
 
 ## Languages
 English and Kiswahili (Profile → Settings → Language). Strings live in `src/i18n.js`.
@@ -69,3 +89,12 @@ Edit this one file to change the app version, WhatsApp number, payment details a
 - In the app: Profile → Settings → Privacy Policy (English + Kiswahili). Text lives in `src/privacy.js`.
 - Public web page (for Google Play / sharing): `public/privacy-policy.html`. Regenerate after editing the text with `node scripts/gen-privacy.mjs`, and update `PRIVACY_UPDATED`.
 - If the app's behaviour changes (analytics, accounts, network features), update the policy before releasing.
+
+## v1.1.0 (review release)
+Fixed: Reports page crashed; CSV exports did nothing inside the Android app (now saved + shared like backups, with spreadsheet-formula protection);
+realized profit ignored sales of opening positions and same-day ordering was random (sales now store their average cost); overlapping
+financial-summary layout; keyboard hid fields in watchlist/calendar pop-ups; erase-all reset the main currency.
+Added (all offline, no API): Update prices (bulk manual price entry), watchlist price edit + alert direction (at/below or at/above) with alerts in Insights,
+monthly-recurring calendar events with overdue/upcoming badges and a Home reminder card, best/weakest performers in Analytics, PIN app lock
+(PBKDF2 hash, lock on start and after `AUTO_LOCK_SECONDS` in background, wrong-PIN delays, erase-all fallback). Backups never contain the PIN.
+Tests: `npm run test:finance`.

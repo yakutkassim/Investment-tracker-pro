@@ -9,7 +9,8 @@
     "build": "vite build",
     "cap:sync": "npx cap sync android",
     "android": "npx cap open android",
-    "build:secure": "vite build && node scripts/obfuscate.mjs"
+    "build:secure": "vite build && node scripts/obfuscate.mjs",
+    "test:finance": "node test-financial-engine.mjs"
   },
   "dependencies": {
     "@capacitor-community/sqlite": "^7.0.0",
