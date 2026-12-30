@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=overlays-content">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'">
   <meta name="theme-color" content="#000000">
   <meta name="color-scheme" content="dark">
@@ -68,7 +68,26 @@ dialog#confirm-dialog.danger{background:#ffecef}
 #confirm-dialog.danger h2::before{content:"";display:block;width:56px;height:56px;margin:0 auto 10px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23f01e32%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%207h16M9%207V4h6v3M6%207l1%2014h10l1-14M10%2011v6M14%2011v6%27/%3E%3C/svg%3E") center/contain no-repeat}
 #confirm-dialog.danger .btn.lime{background:#f01e32}
 #confirm-dialog.danger .btn.dark{background:#fff6f8;border:1px solid #f1d5da}
-  </style>
+  
+/* Marekebisho: ndogo zaidi, nyeupe, buruta kufunga */
+dialog.sheet{background:#fbfbff!important;border:0!important;max-height:72dvh!important;top:auto!important;bottom:0!important;overscroll-behavior:contain}
+dialog#confirm-dialog.danger{background:#ffecef!important}
+dialog.sheet .sheet-body{background:transparent!important;max-height:none!important;overflow:visible!important;padding:8px 16px calc(14px + env(safe-area-inset-bottom))}
+dialog.sheet .sheet-body::before{margin-bottom:8px}
+dialog.sheet .sheet-head{margin-bottom:8px;min-height:30px;padding:0;position:static;touch-action:none}
+dialog.sheet h2{font-size:17px;color:#121735!important}
+dialog.sheet label>span{color:#4b5270!important;font-size:12px}
+dialog.sheet .form-grid{gap:8px 10px}
+dialog.sheet .form-grid label{gap:3px}
+dialog.sheet .form-grid :where(input:not([type=checkbox]),select,textarea){min-height:40px!important;padding-top:8px;padding-bottom:8px;border-radius:10px}
+dialog.sheet textarea{height:52px}
+dialog.sheet .btn{min-height:44px;font-size:15px}
+dialog.sheet .btn.wide{margin-top:12px}
+/* X imefichwa: vuta chini kufunga (inabaki kwa screen reader) */
+dialog.sheet .round-btn[data-close]{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0}
+dialog.sheet .round-btn[data-close]:focus-visible{width:36px;height:36px;opacity:1;right:10px;top:10px}
+dialog.sheet.typing .sheet-body{padding-bottom:45dvh}
+</style>
 </head>
 <body>
   <div id="loader" role="status" aria-label="Loading"><div class="orbit" aria-hidden="true"><i class="ring r1"></i><i class="ring r2"></i><i class="ring r3"></i><i class="core"></i><span class="arm a1"><b></b></span><span class="arm a2"><b></b></span><span class="arm a3"><b></b></span></div><div class="name">Investment Tracker Pro<small>Germinate Tech</small></div></div>
@@ -156,6 +175,23 @@ dialog#confirm-dialog.danger{background:#ffecef}
     (function(){var d=document.getElementById('confirm-dialog'),y=document.getElementById('confirm-yes'),t=document.getElementById('confirm-title');
     function s(){d.classList.toggle('danger',/delete|remove|erase|clear|reset|futa|ondoa/i.test(y.textContent+' '+t.textContent))}
     new MutationObserver(s).observe(d,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['open']})})();
+  </script>
+  <script>
+    /* Vuta chini kufunga + sheet isipande wakati wa kuandika */
+    (function(){var d=null,y0=0,dy=0;
+    document.addEventListener('touchstart',function(e){var s=e.target.closest('dialog.sheet');
+      if(!s||e.touches.length>1||e.target.closest('input,select,textarea,button'))return;
+      if(e.touches[0].clientY-s.getBoundingClientRect().top>70)return;
+      d=s;y0=e.touches[0].clientY;dy=0;s.style.transition='none'},{passive:true});
+    document.addEventListener('touchmove',function(e){if(!d)return;dy=Math.max(0,e.touches[0].clientY-y0);e.preventDefault();d.style.transform='translateY('+dy+'px)'},{passive:false});
+    function end(e){if(!d)return;var s=d;d=null;s.style.transition='transform .2s';s.style.transform='';
+      if(e.type==='touchend'&&dy>90){var b=s.querySelector('[data-close],#confirm-no');if(b)b.click();else s.close()}}
+    document.addEventListener('touchend',end);document.addEventListener('touchcancel',end);
+    var typed='input:not([type=checkbox]):not([type=date]),textarea';
+    document.addEventListener('focusin',function(e){var s=e.target.closest('dialog.sheet');if(!s||!e.target.matches(typed))return;
+      s.classList.add('typing');setTimeout(function(){s.scrollTop+=e.target.getBoundingClientRect().top-s.getBoundingClientRect().top-40},250)});
+    document.addEventListener('focusout',function(e){var s=e.target.closest('dialog.sheet');if(!s)return;
+      setTimeout(function(){if(!s.contains(document.activeElement)||!document.activeElement.matches(typed))s.classList.remove('typing')},100)})})();
   </script>
   <script type="module" src="/src/main.js"></script>
 </body>
