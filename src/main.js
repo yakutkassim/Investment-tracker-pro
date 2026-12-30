@@ -255,7 +255,7 @@ function viewHome() {
     <button class="chip" data-action="tx" data-v="Withdrawal">${icon.withdraw}${tr('withdraw')}</button>
     <button class="chip" data-nav="insights">${icon.spark}${tr('rebalance')}</button>
   </div>
-  <div class="chips scroll"><button class="chip sm" data-nav="watchlist">${tr('watchlist')}</button><button class="chip sm" data-nav="calendar">${tr('calendar')}</button><button class="chip sm" data-nav="analytics">${tr('analytics')}</button><button class="chip sm" data-nav="reports">${tr('reports')}</button></div>
+  <div class="chips scroll"><button class="chip sm" data-nav="activity">${tr('activity')}</button><button class="chip sm" data-nav="watchlist">${tr('watchlist')}</button><button class="chip sm" data-nav="calendar">${tr('calendar')}</button><button class="chip sm" data-nav="analytics">${tr('analytics')}</button><button class="chip sm" data-nav="reports">${tr('reports')}</button></div>
   ${upcomingCard()}
   <article class="card">
     ${head(icon.bars, tr('perfTitle'), 'nav:portfolio')}
@@ -680,7 +680,9 @@ function render() {
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${ui.view}`));
   $(`view-${ui.view}`).innerHTML = fn();
   const act = ({ settings: 'profile', privacy: 'profile', watchlist: 'home', calendar: 'home', analytics: 'home', reports: 'home' })[ui.view] || ui.view;
-  $('dock').innerHTML = NAV.map(([k, ic]) => `<button class="${k === act ? 'on' : ''}" data-nav="${k}" aria-label="${NAMES[k]}" ${k === act ? 'aria-current="page"' : ''}>${icon[ic]}</button>`).join('');
+  const tabs = NAV.filter(([k]) => k !== 'activity').map(([k, ic]) => `<button class="${k === act ? 'on' : ''}" data-nav="${k}" aria-label="${NAMES[k]}" ${k === act ? 'aria-current="page"' : ''}>${icon[ic]}</button>`);
+  tabs.splice(2, 0, `<button data-action="holding" aria-label="Add investment">${icon.plus}</button>`);
+  $('dock').innerHTML = tabs.join('');
   document.querySelectorAll('[data-close]').forEach(b => { if (!b.innerHTML) b.innerHTML = icon.close; });
   applyI18n();
 }
@@ -1096,9 +1098,9 @@ document.addEventListener('dragstart', e => e.preventDefault());
 
 /* ───────────── on-screen keyboard handling ───────────── */
 const kbStyle = document.createElement('style');
-kbStyle.textContent = `dialog.sheet,dialog.mcard{margin-bottom:var(--kb,0px)!important}
-.sheet-body,.mcard-body{max-height:calc(90dvh - var(--kb,0px))!important}
-html.kb .sheet-body{border-radius:28px!important;border-bottom:1px solid #262626!important;margin-bottom:8px}
+kbStyle.textContent = `dialog.mcard{margin-bottom:var(--kb,0px)!important}
+.mcard-body{max-height:calc(90dvh - var(--kb,0px))!important}
+html.kb .mcard-body{border-radius:28px!important;border-bottom:1px solid #262626!important;margin-bottom:8px}
 html.kb .dock{display:none!important}
 .app{padding-bottom:calc(110px + env(safe-area-inset-bottom) + var(--kb,0px))!important}`;
 document.head.appendChild(kbStyle);
@@ -1114,7 +1116,7 @@ function applyKb() {
   else if (vv && vv.height < baseH - 80) kb = Math.round(baseH - vv.height - vv.offsetTop); // visual viewport shrank
   else kb = Math.round(baseH * 0.42);                                              // keyboard overlays the page: reserve room
   setKb(kb);
-  setTimeout(() => f.scrollIntoView({ block: 'center', behavior: 'smooth' }), 120);
+  if (!f.closest('dialog.sheet')) setTimeout(() => f.scrollIntoView({ block: 'center', behavior: 'smooth' }), 120);
 }
 document.addEventListener('focusin', e => { if (e.target.matches?.(TEXT_FIELD)) { setTimeout(applyKb, 120); setTimeout(applyKb, 450); } });
 document.addEventListener('focusout', () => setTimeout(applyKb, 150));
