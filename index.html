@@ -87,6 +87,14 @@ dialog.sheet .btn.wide{margin-top:12px}
 dialog.sheet .round-btn[data-close]{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0}
 dialog.sheet .round-btn[data-close]:focus-visible{width:36px;height:36px;opacity:1;right:10px;top:10px}
 dialog.sheet.typing .sheet-body{padding-bottom:45dvh}
+
+/* Tab bar: Notch Dock */
+#dock{isolation:isolate;overflow:visible!important;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#dock::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:28px;background:#181a22;
+ -webkit-mask:radial-gradient(circle 38px at var(--x,50%) 2px,transparent 97%,#000 100%);mask:radial-gradient(circle 38px at var(--x,50%) 2px,transparent 97%,#000 100%)}
+#dock .notch-mid{width:56px!important;height:56px!important;min-width:56px!important;flex:0 0 56px!important;padding:0!important;border-radius:50%!important;display:flex;align-items:center;justify-content:center;transform:translateY(-28px)!important;background:#4b52d9!important;color:#fff!important;box-shadow:0 8px 22px rgba(75,82,217,.55)!important;font-size:0!important}
+#dock .notch-mid svg{width:24px;height:24px;color:#fff}
+#dock .notch-mid :where(span,small):not(:has(svg)){display:none}
 </style>
 </head>
 <body>
@@ -192,6 +200,16 @@ dialog.sheet.typing .sheet-body{padding-bottom:45dvh}
       s.classList.add('typing');setTimeout(function(){s.scrollTop+=e.target.getBoundingClientRect().top-s.getBoundingClientRect().top-40},250)});
     document.addEventListener('focusout',function(e){var s=e.target.closest('dialog.sheet');if(!s)return;
       setTimeout(function(){if(!s.contains(document.activeElement)||!document.activeElement.matches(typed))s.classList.remove('typing')},100)})})();
+  </script>
+  <script>
+    /* Weka tundu la Notch Dock chini ya kitufe cha katikati */
+    (function(){var n=document.getElementById('dock');
+    function set(){var b=n.querySelectorAll(':scope button, :scope a');if(!b.length)return;var m=b[Math.floor(b.length/2)];
+      b.forEach(function(x){if(x!==m)x.classList.remove('notch-mid')});if(!m.classList.contains('notch-mid'))m.classList.add('notch-mid');
+      if(getComputedStyle(n).position==='static')n.style.position='relative';
+      n.style.setProperty('--x',(m.offsetLeft+m.offsetWidth/2)+'px')}
+    new MutationObserver(set).observe(n,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+    new ResizeObserver(set).observe(n);set()})();
   </script>
   <script type="module" src="/src/main.js"></script>
 </body>
