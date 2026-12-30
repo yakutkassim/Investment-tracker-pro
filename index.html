@@ -205,10 +205,10 @@ dialog.sheet.typing .sheet-body{padding-bottom:45dvh}
     /* Weka tundu la Notch Dock chini ya kitufe cha katikati */
     (function(){var n=document.getElementById('dock');
     function set(){var b=n.querySelectorAll(':scope button, :scope a');if(!b.length)return;var m=b[Math.floor(b.length/2)];
-      b.forEach(function(x){if(x!==m)x.classList.remove('notch-mid')});if(!m.classList.contains('notch-mid'))m.classList.add('notch-mid');
+      b.forEach(function(x){x.classList.toggle('notch-mid',x===m)});
       if(getComputedStyle(n).position==='static')n.style.position='relative';
       n.style.setProperty('--x',(m.offsetLeft+m.offsetWidth/2)+'px')}
-    new MutationObserver(set).observe(n,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+    new MutationObserver(set).observe(n,{childList:true});
     new ResizeObserver(set).observe(n);set()})();
   </script>
   <script type="module" src="/src/main.js"></script>
