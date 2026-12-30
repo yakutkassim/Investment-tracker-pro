@@ -10,20 +10,68 @@
   <title>Investment Tracker Pro</title>
   <style>
     html,body{background:#000;margin:0}
-    #loader{position:fixed;inset:0;z-index:999;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .45s ease;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+    #loader{position:fixed;inset:0;z-index:999;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;transition:opacity .45s ease;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
     #loader.hide{opacity:0;pointer-events:none}
-    #loader img{width:104px;height:104px;border-radius:26px;box-shadow:0 0 0 1px #1c1c1c,0 0 44px #c9f31d33;animation:ldpulse 1.8s ease-in-out infinite}
-    #loader b{color:#f2f2f2;font-size:18px;font-weight:700;letter-spacing:-.2px;margin-top:6px}
-    #loader small{color:#7d7d7d;font-size:12px;letter-spacing:.4px}
-    #loader .bar{width:120px;height:4px;border-radius:4px;background:#1c1c1c;overflow:hidden;margin-top:18px}
-    #loader .bar i{display:block;width:40%;height:100%;border-radius:4px;background:#c9f31d;animation:ldbar 1.2s ease-in-out infinite}
-    @keyframes ldbar{0%{transform:translateX(-110%)}100%{transform:translateX(300%)}}
-    @keyframes ldpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+    /* Orbit loader: centre dot, three faint rings, two yellow dots and one white dot at different speeds */
+    #loader .orbit{--u:.8px;position:relative;width:calc(var(--u)*210);height:calc(var(--u)*210)}
+    #loader .ring{position:absolute;left:50%;top:50%;border-radius:50%;border:1px solid rgba(255,255,255,.09);transform:translate(-50%,-50%)}
+    #loader .r1{width:calc(var(--u)*90);height:calc(var(--u)*90)}
+    #loader .r2{width:calc(var(--u)*146);height:calc(var(--u)*146)}
+    #loader .r3{width:calc(var(--u)*200);height:calc(var(--u)*200)}
+    #loader .core{position:absolute;left:50%;top:50%;width:calc(var(--u)*24);height:calc(var(--u)*24);margin:calc(var(--u)*-12) 0 0 calc(var(--u)*-12);border-radius:50%;background:#fff}
+    #loader .arm{position:absolute;left:50%;top:50%;width:0;height:0;animation:ldspin linear infinite}
+    #loader .arm b{position:absolute;top:calc(var(--u)*-6.5);left:calc(var(--u)*-6.5);width:calc(var(--u)*13);height:calc(var(--u)*13);border-radius:50%}
+    #loader .a1{animation-duration:1.44s;animation-delay:-.4s}
+    #loader .a1 b{background:#f4ec00;transform:translateX(calc(var(--u)*45))}
+    #loader .a2{animation-duration:2.22s;animation-direction:reverse;animation-delay:-1.9s}
+    #loader .a2 b{background:#fff;transform:translateX(calc(var(--u)*73))}
+    #loader .a3{animation-duration:3.33s;animation-delay:-2.9s}
+    #loader .a3 b{background:#f4ec00;transform:translateX(calc(var(--u)*100))}
+    #loader .name{color:#f2f2f2;font-size:17px;font-weight:700;letter-spacing:-.2px;text-align:center}
+    #loader .name small{display:block;color:#7d7d7d;font-size:12px;font-weight:500;letter-spacing:.4px;margin-top:4px}
+    @keyframes ldspin{to{transform:rotate(360deg)}}
+    @media (prefers-reduced-motion:reduce){#loader .arm{animation-duration:6s}}
   </style>
   <link rel="stylesheet" href="/src/style.css">
+  <style>
+/* ===== Bottom sheets (muundo mpya) ===== */
+dialog.sheet{color-scheme:light;position:fixed;inset:auto 0 0 0;margin:0 auto;width:100%;max-width:480px;max-height:92dvh;padding:0;border:0;border-radius:28px 28px 0 0;background:#fbfbff;color:#121735;overflow-y:auto;box-shadow:0 -10px 40px rgba(0,0,0,.35)}
+dialog.sheet::backdrop{background:rgba(4,12,34,.68)}
+dialog.sheet[open]{animation:sheet-up .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes sheet-up{from{transform:translateY(100%)}}
+@media (prefers-reduced-motion:reduce){dialog.sheet[open]{animation:none}}
+dialog.sheet .sheet-body{background:transparent;margin:0;padding:10px 20px calc(20px + env(safe-area-inset-bottom));color:#121735}
+dialog.sheet .sheet-body::before{content:"";display:block;width:44px;height:5px;border-radius:9px;background:#c9ccd9;margin:0 auto 14px}
+dialog.sheet .sheet-body :where(h2,h3,p,span,b,strong,small,label,div,li){color:inherit}
+dialog.sheet .sheet-head{display:flex;align-items:center;justify-content:center;position:relative;min-height:36px;margin:0 0 16px;padding:0 40px;background:transparent}
+dialog.sheet h2{margin:0;font-size:20px;font-weight:800;text-align:center;color:#121735}
+dialog.sheet .muted{color:#4b5270;text-align:center}
+dialog.sheet .round-btn{position:absolute;right:-6px;top:0;width:36px;height:36px;background:transparent;border:0;color:#121735}
+dialog.sheet .form-grid :where(input:not([type=checkbox]),select,textarea){box-sizing:border-box;width:100%;min-height:48px;padding:12px 14px;border:1.5px solid #dfe1ee;border-radius:12px;background-color:#f4f5fc;color:#121735;font-size:16px}
+dialog.sheet ::placeholder{color:#8a8fab}
+dialog.sheet #asset-name,dialog.sheet #goal-name,dialog.sheet #asset-buy-price,dialog.sheet #asset-current-price,dialog.sheet #tx-price,dialog.sheet #goal-target,dialog.sheet input[type=date]{padding-left:44px;background-repeat:no-repeat;background-position:14px center;background-size:20px}
+dialog.sheet #asset-name,dialog.sheet #goal-name{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%234b5270%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%2012V3h9l9%209-9%209zM7.5%207.5h.01%27/%3E%3C/svg%3E")}
+dialog.sheet #asset-buy-price,dialog.sheet #asset-current-price,dialog.sheet #tx-price,dialog.sheet #goal-target{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%234b5270%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%202v20M17%206H10a3%203%200%200%200%200%206h4a3%203%200%200%201%200%206H6%27/%3E%3C/svg%3E")}
+dialog.sheet input[type=date]{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%234b5270%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%205h16v16H4zM4%2010h16M8%203v4M16%203v4%27/%3E%3C/svg%3E")}
+dialog.sheet input[type=checkbox]{accent-color:#0756ff;width:20px;height:20px}
+dialog.sheet :where(input,select,textarea,button):focus-visible{outline:3px solid #7aa2ff;outline-offset:1px}
+dialog.sheet .btn{min-height:50px;border:0;border-radius:14px;font-size:16px;font-weight:700}
+dialog.sheet .btn.wide{width:100%;margin-top:16px}
+dialog.sheet .btn.lime{background:#0756ff;color:#fff}
+dialog.sheet .btn.dark{background:#dfe2ee;color:#121735}
+dialog.sheet .row-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+/* Action sheet: vitufe vinavyojengwa na main.js */
+dialog.sheet #action-body button:not(.round-btn,.btn){background:#eef0fa;color:#121735;border:0;border-radius:14px}
+/* Delete confirm */
+dialog#confirm-dialog.danger{background:#ffecef}
+#confirm-dialog.danger .sheet-body{text-align:center}
+#confirm-dialog.danger h2::before{content:"";display:block;width:56px;height:56px;margin:0 auto 10px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23f01e32%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%207h16M9%207V4h6v3M6%207l1%2014h10l1-14M10%2011v6M14%2011v6%27/%3E%3C/svg%3E") center/contain no-repeat}
+#confirm-dialog.danger .btn.lime{background:#f01e32}
+#confirm-dialog.danger .btn.dark{background:#fff6f8;border:1px solid #f1d5da}
+  </style>
 </head>
 <body>
-  <div id="loader" role="status" aria-label="Loading"><img src="./loader-icon.png" alt=""><b>Investment Tracker Pro</b><small>Germinate Tech</small><div class="bar"><i></i></div></div>
+  <div id="loader" role="status" aria-label="Loading"><div class="orbit" aria-hidden="true"><i class="ring r1"></i><i class="ring r2"></i><i class="ring r3"></i><i class="core"></i><span class="arm a1"><b></b></span><span class="arm a2"><b></b></span><span class="arm a3"><b></b></span></div><div class="name">Investment Tracker Pro<small>Germinate Tech</small></div></div>
   <div class="app">
     <main>
       <section id="view-home" class="view active"></section>
@@ -103,6 +151,12 @@
   <input type="file" id="restore-file" accept=".json,application/json" hidden>
   <input type="file" id="photo-file" accept="image/*" hidden>
   <div id="toast" class="toast" role="status"></div>
+  <script>
+    /* Onyesha mtindo mwekundu kwa uthibitisho wa kufuta tu */
+    (function(){var d=document.getElementById('confirm-dialog'),y=document.getElementById('confirm-yes'),t=document.getElementById('confirm-title');
+    function s(){d.classList.toggle('danger',/delete|remove|erase|clear|reset|futa|ondoa/i.test(y.textContent+' '+t.textContent))}
+    new MutationObserver(s).observe(d,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['open']})})();
+  </script>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>
