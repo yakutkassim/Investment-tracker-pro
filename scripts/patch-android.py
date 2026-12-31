@@ -44,9 +44,9 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
 
         Window w = getWindow();
-        w.getDecorView().setBackgroundColor(Color.BLACK);
-        w.setStatusBarColor(Color.BLACK);
-        w.setNavigationBarColor(Color.BLACK);
+        w.getDecorView().setBackgroundColor(Color.parseColor("#070B14"));
+        w.setStatusBarColor(Color.parseColor("#070B14"));
+        w.setNavigationBarColor(Color.parseColor("#070B14"));
         WindowInsetsControllerCompat c = WindowCompat.getInsetsController(w, w.getDecorView());
         c.setAppearanceLightStatusBars(false);
         c.setAppearanceLightNavigationBars(false);
@@ -513,22 +513,22 @@ public class SecureVaultPlugin extends Plugin {
 
 app_id = json.loads(read('capacitor.config.json'))['appId']
 
-# ── 1) theme: black window / bars / splash ─────────────────────────────
+# ── 1) theme: navy window / bars / splash ─────────────────────────────
 p = 'android/app/src/main/res/values/styles.xml'
 if pathlib.Path(p).exists():
     s = read(p)
-    items = ('\n        <item name="android:windowBackground">@android:color/black</item>'
-             '\n        <item name="android:statusBarColor">@android:color/black</item>'
-             '\n        <item name="android:navigationBarColor">@android:color/black</item>'
+    items = ('\n        <item name="android:windowBackground">#070B14</item>'
+             '\n        <item name="android:statusBarColor">#070B14</item>'
+             '\n        <item name="android:navigationBarColor">#070B14</item>'
              '\n        <item name="android:windowLightStatusBar">false</item>'
              '\n        <item name="android:windowLightNavigationBar">false</item>')
     if 'android:statusBarColor' not in s:
         s = re.sub(r'(<style name="AppTheme"[^>]*>)', r'\1' + items, s, count=1)
         s = re.sub(r'(<style name="AppTheme\.NoActionBar"[^>]*>)', r'\1' + items, s, count=1)
-        launch = ('\n        <item name="android:windowBackground">@android:color/black</item>'
-                  '\n        <item name="android:statusBarColor">@android:color/black</item>'
-                  '\n        <item name="android:navigationBarColor">@android:color/black</item>'
-                  '\n        <item name="windowSplashScreenBackground">@android:color/black</item>'
+        launch = ('\n        <item name="android:windowBackground">#070B14</item>'
+                  '\n        <item name="android:statusBarColor">#070B14</item>'
+                  '\n        <item name="android:navigationBarColor">#070B14</item>'
+                  '\n        <item name="windowSplashScreenBackground">#070B14</item>'
                   + ('' if 'postSplashScreenTheme' in s else '\n        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>'))
         s = re.sub(r'(<style name="AppTheme\.NoActionBarLaunch"[^>]*>)', r'\1' + launch, s, count=1)
         write(p, s); print('patched styles.xml')
