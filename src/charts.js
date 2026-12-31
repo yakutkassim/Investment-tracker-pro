@@ -47,10 +47,10 @@ export function lineChart(series, opts = {}) {
   const x = i => padL + (i * (w - padL - padR)) / (n - 1);
   const y = v => padT + (1 - v / max) * (h - padT - padB);
   let out = `<svg class="lc" data-chart="${id}" data-n="${n}" data-pl="${padL}" data-pr="${padR}" data-w="${w}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img">`;
-  out += `<defs><linearGradient id="${id}-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9f31d" stop-opacity=".38"/><stop offset="1" stop-color="#c9f31d" stop-opacity="0"/></linearGradient></defs>`;
+  out += `<defs><linearGradient id="${id}-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d399" stop-opacity=".38"/><stop offset="1" stop-color="#34d399" stop-opacity="0"/></linearGradient></defs>`;
   for (let t = 0; t <= ticks; t++) {
     const v = (max / ticks) * t, yy = y(v);
-    out += `<line x1="${padL}" x2="${w - padR}" y1="${f(yy)}" y2="${f(yy)}" stroke="#2a2a2a" stroke-dasharray="2 5"/>`;
+    out += `<line x1="${padL}" x2="${w - padR}" y1="${f(yy)}" y2="${f(yy)}" stroke="#26334f" stroke-dasharray="2 5"/>`;
     out += `<text x="${padL - 8}" y="${f(yy + 3)}" text-anchor="end" class="ax">${fmt(v)}</text>`;
   }
   labels.forEach((l, i) => { out += `<text x="${f(x(i))}" y="${h - 6}" text-anchor="middle" class="ax">${l}</text>`; });
@@ -66,9 +66,9 @@ export function lineChart(series, opts = {}) {
     const px = x(sel), py = y(main.values[sel]);
     const text = bubble ? bubble(main.values[sel], sel) : fmt(main.values[sel]);
     const bw = text.length * 6.4 + 16, bx = Math.min(Math.max(px - bw / 2, 2), w - bw - 2);
-    out += `<line x1="${f(px)}" x2="${f(px)}" y1="${f(py)}" y2="${y(0)}" stroke="#c9f31d" stroke-opacity=".5" stroke-dasharray="2 4"/>`;
-    out += `<circle cx="${f(px)}" cy="${f(py)}" r="5.5" fill="#fff" stroke="#c9f31d" stroke-width="2.5"/>`;
-    out += `<rect x="${f(bx)}" y="${f(Math.max(py - 32, 2))}" width="${f(bw)}" height="21" rx="10.5" fill="#c9f31d"/>`;
+    out += `<line x1="${f(px)}" x2="${f(px)}" y1="${f(py)}" y2="${y(0)}" stroke="#34d399" stroke-opacity=".5" stroke-dasharray="2 4"/>`;
+    out += `<circle cx="${f(px)}" cy="${f(py)}" r="5.5" fill="#fff" stroke="#34d399" stroke-width="2.5"/>`;
+    out += `<rect x="${f(bx)}" y="${f(Math.max(py - 32, 2))}" width="${f(bw)}" height="21" rx="10.5" fill="#34d399"/>`;
     out += `<text x="${f(bx + bw / 2)}" y="${f(Math.max(py - 32, 2) + 14.5)}" text-anchor="middle" class="bb">${text}</text>`;
   }
   return out + '</svg>';
@@ -84,9 +84,9 @@ export function arcPath(cx, cy, r, a0, a1) {
 /** Semicircle gauge with coloured segments. segs: [{share(0..1), color}] */
 export function gauge(segs) {
   const cx = 100, cy = 98, r = 86;
-  let out = `<svg viewBox="0 0 200 106" class="gauge" aria-hidden="true"><defs><radialGradient id="g-in" cx="50%" cy="100%" r="100%"><stop offset="0" stop-color="#2b2b2b"/><stop offset=".65" stop-color="#171717"/><stop offset="1" stop-color="#0d0d0d"/></radialGradient></defs>`;
+  let out = `<svg viewBox="0 0 200 106" class="gauge" aria-hidden="true"><defs><radialGradient id="g-in" cx="50%" cy="100%" r="100%"><stop offset="0" stop-color="#26334f"/><stop offset=".65" stop-color="#121b2e"/><stop offset="1" stop-color="#0c1322"/></radialGradient></defs>`;
   out += `<path d="M${cx - r + 10} ${cy} A${r - 10} ${r - 10} 0 0 1 ${cx + r - 10} ${cy} Z" fill="url(#g-in)"/>`;
-  out += `<path d="${arcPath(cx, cy, r, 180, 360)}" stroke="#262626" stroke-width="7" fill="none" stroke-linecap="round"/>`;
+  out += `<path d="${arcPath(cx, cy, r, 180, 360)}" stroke="#212d47" stroke-width="7" fill="none" stroke-linecap="round"/>`;
   let a = 180;
   const total = segs.reduce((s, x) => s + x.share, 0);
   segs.forEach(s => {
@@ -105,14 +105,14 @@ export function rings(items) {
   let out = `<svg viewBox="0 -20 260 160" class="rings" aria-hidden="true">`;
   items.slice(0, 3).forEach((it, i) => {
     const r = radii[i], end = 180 + Math.max(0.5, Math.min(1, it.share)) * 180;
-    out += `<path d="${arcPath(cx, cy, r, 180, 360)}" stroke="#222" stroke-width="13" fill="none" stroke-linecap="round"/>`;
+    out += `<path d="${arcPath(cx, cy, r, 180, 360)}" stroke="#1c2740" stroke-width="13" fill="none" stroke-linecap="round"/>`;
     if (it.share > 0) out += `<path d="${arcPath(cx, cy, r, 180, end)}" stroke="${it.color}" stroke-width="13" fill="none" stroke-linecap="round"/>`;
     const [ex, ey] = pol(cx, cy, r, end);
-    out += `<circle cx="${f(ex)}" cy="${f(ey)}" r="4.2" fill="#0b0b0b" stroke="${it.color}" stroke-width="2"/>`;
+    out += `<circle cx="${f(ex)}" cy="${f(ey)}" r="4.2" fill="#0c1322" stroke="${it.color}" stroke-width="2"/>`;
     const [lx, ly] = pol(cx, cy, r + 21, Math.min(end, 352));
     const t = `${Math.round(it.share * 100)}%`;
     const tx = Math.min(Math.max(lx, 20), 240);
-    out += `<rect x="${f(tx - 18)}" y="${f(ly - 8)}" width="36" height="17" rx="8.5" fill="#0b0b0b" stroke="#2a2a2a"/><text x="${f(tx)}" y="${f(ly + 4)}" text-anchor="middle" class="rl">${t}</text>`;
+    out += `<rect x="${f(tx - 18)}" y="${f(ly - 8)}" width="36" height="17" rx="8.5" fill="#0c1322" stroke="#26334f"/><text x="${f(tx)}" y="${f(ly + 4)}" text-anchor="middle" class="rl">${t}</text>`;
   });
   return out + '</svg>';
 }

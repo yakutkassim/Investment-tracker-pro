@@ -10,6 +10,12 @@ import { DICT } from './i18n.js';
 import { APP_CONFIG, UPDATE_MESSAGE } from './config.js';
 import { PRIVACY, PRIVACY_UPDATED } from './privacy.js';
 import { calculateFinancials } from './financial-engine.js';
+import { createPdf } from './pdf.js';
+
+/* ───────────── strings added with the PDF report and quick actions ───────────── */
+Object.assign(DICT.en, { exportPdf: 'Download full report (PDF)', pdfTitle: 'Investment report', pdfFor: 'Prepared for', pdfDate: 'Date', pdfHoldings: 'Holdings', pdfTx: 'Transactions', pdfFail: 'Could not create the PDF. Try again.', pdfValue: 'Value', pdfPL: 'Profit / loss', pdfTotal: 'Total', pdfAsset: 'Asset', pdfNoHold: 'No holdings recorded.', pdfNoTx: 'No transactions recorded.', pdfFooter: 'Investment Tracker Pro - created on this device, offline', sellAct: 'Record a sale', updPriceAct: 'Update price', txTotalLbl: 'Total', txHave: 'You hold', pdfMarket: 'Market value', pdfCost: 'Cost', pdfReal: 'Realized', pdfUnreal: 'Unrealized', pdfNet: 'Net profit', pdfBuy: 'Buy price', pdfNow: 'Price now', cBase: 'Change main currency?', cBaseT: 'Your saved value history (charts) is in the old currency and will be cleared. Holdings and transactions are kept.', cDelEvent: 'Delete this event?', cDelGoal: 'Delete this goal?', nItemDel: 'Deleted', change: 'Change' });
+Object.assign(DICT.sw, { exportPdf: 'Pakua ripoti kamili (PDF)', pdfTitle: 'Ripoti ya uwekezaji', pdfFor: 'Imeandaliwa kwa', pdfDate: 'Tarehe', pdfHoldings: 'Uwekezaji', pdfTx: 'Miamala', pdfFail: 'Imeshindwa kutengeneza PDF. Jaribu tena.', pdfValue: 'Thamani', pdfPL: 'Faida / hasara', pdfTotal: 'Jumla', pdfAsset: 'Mali', pdfNoHold: 'Hakuna uwekezaji uliorekodiwa.', pdfNoTx: 'Hakuna miamala iliyorekodiwa.', pdfFooter: 'Investment Tracker Pro - imetengenezwa kwenye simu hii, bila intaneti', sellAct: 'Rekodi mauzo', updPriceAct: 'Sasisha bei', txTotalLbl: 'Jumla', txHave: 'Unazo', pdfMarket: 'Thamani', pdfCost: 'Gharama', pdfReal: 'Iliyopatikana', pdfUnreal: 'Haijapatikana', pdfNet: 'Faida halisi', pdfBuy: 'Bei ya kununua', pdfNow: 'Bei ya sasa', cBase: 'Badilisha sarafu kuu?', cBaseT: 'Historia ya thamani iliyohifadhiwa (chati) iko kwenye sarafu ya zamani na itafutwa. Uwekezaji na miamala vinabaki.', cDelEvent: 'Futa tukio hili?', cDelGoal: 'Futa lengo hili?', nItemDel: 'Imefutwa', change: 'Badilisha' });
+
 
 
 /* ───────────── contact (Germinate Tech) ───────────── */
@@ -28,12 +34,12 @@ const CIC = {
   wa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5l1.4-4.6A8.5 8.5 0 1 1 8.2 19z"/><path d="M9.2 8.6c-.3.8 0 1.9.9 3.1 1 1.3 2.2 2.1 3.2 2.3.9.1 1.5-.3 1.7-.9l-1.5-1-.9.6c-.7-.3-1.6-1.1-2-1.8l.6-.9-.9-1.6z"/></svg>',
 };
 const css = document.createElement('style');
-css.textContent = `.contact{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-top:10px;border:1px solid #262626;border-radius:20px;background:#0d0d0d;color:#fff;text-decoration:none}
-.contact .ci{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;background:#1f2a05;color:#c9f31d}
+css.textContent = `.contact{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-top:10px;border:1px solid #212d47;border-radius:20px;background:#0c1322;color:#fff;text-decoration:none}
+.contact .ci{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;background:#0b2a22;color:#34d399}
 .contact.wa .ci{background:#0e2a1a;color:#25d366}
 .contact .ci svg{width:20px;height:20px}
-.contact div{flex:1;min-width:0}.contact b{display:block;font-size:14px}.contact small{display:block;color:#8b8b8b;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.contact .go2{color:#8b8b8b;width:18px;height:18px;flex:none}.contact .go2 svg{width:18px;height:18px}`;
+.contact div{flex:1;min-width:0}.contact b{display:block;font-size:14px}.contact small{display:block;color:#8794b0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.contact .go2{color:#8794b0;width:18px;height:18px;flex:none}.contact .go2 svg{width:18px;height:18px}`;
 document.head.appendChild(css);
 
 /* ───────────── helpers ───────────── */
@@ -45,7 +51,7 @@ const QR_IMG = new URL('./assets/selcom-qr.png', import.meta.url).href;
 const PAY_LOGOS = new URL('./assets/selcom-logos.png', import.meta.url).href;
 const currencies = ['USD','TZS','EUR','GBP','JPY','CAD','AUD','CHF','CNY','KES','UGX','ZAR','NGN','AED','INR'];
 const sym = {USD:'$',TZS:'TSh ',EUR:'€',GBP:'£',JPY:'¥',CAD:'C$',AUD:'A$',CHF:'CHF ',CNY:'¥',KES:'KSh ',UGX:'USh ',ZAR:'R',NGN:'₦',AED:'AED ',INR:'₹'};
-const COLORS = ['#c9f31d','#ececec','#8a8a8a','#5d6b12','#4a4a4a'];
+const COLORS = ['#34d399','#60a5fa','#fbbf24','#a78bfa','#64748b'];   // one clear colour per slice
 const num = v => Number(v || 0);
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -202,11 +208,13 @@ const shareList = t => Object.entries(t.byCat).sort((a, b) => b[1] - a[1]).map((
 
 /* ───────────── series for charts ───────────── */
 const RANGES = { '1W': 6, '1M': 30, '3M': 90, '1Y': 365 };
+const SW_DAYS = ['J2', 'J3', 'J4', 'J5', 'Alh', 'Iju', 'J1'];   // Jumapili..Jumamosi, the usual short forms
+const weekdayLabel = d => (lang() === 'sw' ? SW_DAYS[new Date(d + 'T00:00:00').getDay()] : dayLabel(d, { weekday: 'short' }));
 function perfSeries(range) {
   const span = RANGES[range], out = [];
   for (let i = 0; i < 7; i++) {
     const d = addDays(today(), -Math.round((span * (6 - i)) / 6));
-    out.push({ d, v: at(d), label: range === '1W' ? dayLabel(d, { weekday: 'short' }) : range === '1Y' ? dayLabel(d, { month: 'short' }) : dayLabel(d, { month: 'short', day: 'numeric' }) });
+    out.push({ d, v: at(d), label: range === '1W' ? weekdayLabel(d) : range === '1Y' ? dayLabel(d, { month: 'short' }) : dayLabel(d, { month: 'short', day: 'numeric' }) });
   }
   return out;
 }
@@ -259,7 +267,7 @@ function viewHome() {
   ${upcomingCard()}
   <article class="card">
     ${head(icon.bars, tr('perfTitle'), 'nav:portfolio')}
-    <div class="row-between"><div class="big">${money(t.value)}</div>${seg(Object.keys(RANGES).map(k => [k, k]), ui.range, 'range')}</div>
+    <div class="row-between wrap"><div class="big">${money(t.value)}</div>${seg(Object.keys(RANGES).map(k => [k, k]), ui.range, 'range')}</div>
     ${t.missing.length ? `<p class="warn">${tr('noRate', { c: t.missing.join(', ') })}</p>` : ''}
     <div class="perf">
       <div class="perf-grid">${ticks.map(v => `<span style="bottom:${(v / top) * 100}%"><b>${v ? cmp(v) : symbol(base()).trim() + '0'}</b></span>`).reverse().join('')}</div>
@@ -322,8 +330,8 @@ function viewPortfolio() {
   const t = totals(), ch = changes(), ms = monthSeries();
   const sel = ui.lineSel ?? 6;
   const chart = lineChart([
-    { values: ms.map(x => x.v), stroke: '#c9f31d', area: true, width: 2.2 },
-    { values: ms.map(x => x.c), stroke: '#f2f2f2', width: 1.6 },
+    { values: ms.map(x => x.v), stroke: '#34d399', area: true, width: 2.2 },
+    { values: ms.map(x => x.c), stroke: '#eef2fa', width: 1.6 },
   ], { labels: ms.map(x => x.label), fmt: v => cmp(v), sel, id: 'ov', bubble: v => cmp(v) });
   const bd = breakData(t).sort((a, b) => b.v - a.v).slice(0, 6);
   const shares = bd.map(x => ({ k: x.k, p: t.value ? (x.v / t.value) * 100 : 0 }));
@@ -336,7 +344,7 @@ function viewPortfolio() {
   <article class="card">
     <div class="row-between top"><div><small class="muted">${tr('totalValue')}</small><div class="big">${money(t.value)}</div></div>
       <div class="pills"><span class="pill ${ch.today >= 0 ? 'up' : 'dn'}">${ch.today >= 0 ? '▲' : '▼'} ${pct(ch.today)}<small>${tr('today')}</small></span><span class="pill ${ch.week >= 0 ? 'up' : 'dn'}">${ch.week >= 0 ? '▲' : '▼'} ${pct(ch.week)}<small>${tr('thisWeek')}</small></span></div></div>
-    <div class="legend"><span><i style="background:#c9f31d"></i>${tr('value')}</span><span><i style="background:#f2f2f2"></i>${tr('invested')}</span></div>
+    <div class="legend"><span><i style="background:#34d399"></i>${tr('value')}</span><span><i style="background:#eef2fa"></i>${tr('invested')}</span></div>
     <div class="chart" id="chart-ov">${chart}</div>
     ${state.history.length ? '' : empty(tr('historyHint'))}
   </article>
@@ -410,12 +418,12 @@ function insightData() {
 }
 function viewInsights() {
   const { t, cats, alerts, tip, reb } = insightData();
-  const ms = perfSeries('1W'), g = state.goals[0], rc = [COLORS[1], COLORS[0], COLORS[2]];
+  const ms = perfSeries('1W'), g = state.goals[0], rc = [COLORS[0], COLORS[1], COLORS[2]];
   const cards = [];
   cards.push({ tab: 'tips', html: `<article class="card">${head(icon.spark, tr('sugReb'), 'nav:portfolio')}${rings(cats.slice(0, 3).map((c, i) => ({ share: c.share, color: rc[i] })))}
     <div class="legend c">${cats.slice(0, 3).map((c, i) => `<span><i style="background:${rc[i]}"></i>${esc(cn(c.k))}</span>`).join('')}</div><p class="note">${reb}</p></article>` });
   const msel = ui.marketSel ?? 6;
-  cards.push({ tab: 'market', html: `<article class="card">${head(icon.chart, tr('mktUpdate'), 'nav:portfolio')}<div class="chart" id="chart-mk">${lineChart([{ values: ms.map(x => x.v), stroke: '#c9f31d', area: true, width: 2 }], { labels: ms.map(x => x.label), fmt: v => cmp(v), sel: msel, smooth: false, ticks: 3, id: 'mk', h: 170, bubble: v => tr('valueLbl', { v: cmp(v) }) })}</div></article>` });
+  cards.push({ tab: 'market', html: `<article class="card">${head(icon.chart, tr('mktUpdate'), 'nav:portfolio')}<div class="chart" id="chart-mk">${lineChart([{ values: ms.map(x => x.v), stroke: '#34d399', area: true, width: 2 }], { labels: ms.map(x => x.label), fmt: v => cmp(v), sel: msel, smooth: false, ticks: 3, id: 'mk', h: 170, bubble: v => tr('valueLbl', { v: cmp(v) }) })}</div></article>` });
   cards.push({ tab: 'alerts', html: `<article class="card">${head(icon.bell, tr('alerts'))}${alerts.length ? alerts.map(a => `<p class="alert">${esc(a)}</p>`).join('') : empty(tr('noAlerts'))}</article>` });
   cards.push({ tab: 'tips', html: `<article class="card">${head(icon.target, g ? esc(g.name) : tr('retGoal'), 'nav:profile')}${g ? `<div class="goal-n"><b>${money(goalCurrent(g, t), g.currency)}</b><span class="muted">${tr('ofT', { t: money(g.target, g.currency) })}</span></div><div class="meter"><i style="width:${goalPct(g, t)}%"></i></div><small class="muted">${tr('reached', { p: goalPct(g, t).toFixed(1) })}${g.date ? ' · ' + tr('by', { d: esc(g.date) }) : ''}</small>` : `<p class="note">${tr('goalCreateNote')}</p><button class="btn lime" data-action="goal">${tr('createGoal')}</button>`}</article>` });
   cards.push({ tab: 'tips', html: `<article class="card">${head(icon.bulb, tr('tip'))}<p class="note">${tip}</p></article>` });
@@ -487,11 +495,12 @@ function eventModal() {
 }
 
 /* ───────────── manual price updates ───────────── */
-function pricesModal() {
+function pricesModal(onlyId = '') {
   if (!state.holdings.length) { notify(tr('nAddFirst')); return; }
+  const list = onlyId ? state.holdings.filter(h => h.id === onlyId) : state.holdings;
   modalCard(`<h2 class="mc-title">${tr('updPrices')}</h2><p class="rem-n">${tr('updPricesNote')}</p>
     <form id="prices-form" class="mc-list">
-      ${state.holdings.map(h => `<label class="price-row"><span><b>${esc(h.name)}</b><small>${h.currency}</small></span><input name="p_${h.id}" type="number" inputmode="decimal" min="0" step="any" required value="${h.currentPrice}"></label>`).join('')}
+      ${list.map(h => `<label class="price-row"><span><b>${esc(h.name)}</b><small>${h.currency}</small></span><input name="p_${h.id}" type="number" inputmode="decimal" min="0" step="any" required value="${h.currentPrice}"></label>`).join('')}
       <button class="btn lime wide" type="submit">${tr('save')}</button>
     </form>`);
 }
@@ -522,7 +531,7 @@ function viewReports() {
   <article class="card"><h3 style="margin-bottom:6px">${tr('reportSummary')}</h3><div class="pay" style="margin:8px 0 0">${lines.map(([k, l]) => payRow(tr(l), money(f[k].value))).join('')}</div>
     ${miss.length ? `<p class="warn">${tr('financeMissingRates', { c: miss.join(', ') })}</p>` : ''}</article>
   <article class="card"><h3 style="margin-bottom:6px">${tr('currencyBreakdown')}</h3>${rows.length ? `<div class="pay" style="margin:8px 0 0">${rows.map(x => payRow(x.currency + ' · ' + tr('netProfit'), money(x.netProfit, x.currency))).join('')}</div>` : empty(tr('noReportData'))}</article>
-  <button class="btn lime wide" data-action="csvexport">${tr('exportCsv')}</button><button class="btn dark wide" data-action="txexport">${tr('exportTransactions')}</button><p class="muted sub" style="margin-top:12px">${tr('reportOfflineNote')}</p>`;
+  <button class="btn lime wide" data-action="pdfexport">${icon.doc}${tr('exportPdf')}</button><button class="btn dark wide" data-action="csvexport">${tr('exportCsv')}</button><button class="btn dark wide" data-action="txexport">${tr('exportTransactions')}</button><p class="muted sub" style="margin-top:12px">${tr('reportOfflineNote')}</p>`;
 }
 const csvCell = v => { if (typeof v === 'number') return String(v); let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; };   // stops spreadsheet formula injection
 async function exportCsv(filename, rows) {
@@ -544,6 +553,50 @@ const exportReportCsv = () => {
   return exportCsv(`investment-summary-${today()}.csv`, rows);
 };
 const exportTransactionsCsv = () => exportCsv(`investment-transactions-${today()}.csv`, [['Date', 'Type', 'Asset', 'Quantity', 'Unit Price / Amount', 'Total', 'Currency', 'Notes'], ...state.transactions.map(x => [x.date, x.type, x.assetName, x.quantity, x.price, txTotal(x), x.currency, x.notes])]);
+
+/* ───────────── PDF report (built on the device, see pdf.js) ───────────── */
+const pdfMoney = (n, c = base()) => { const v = Number(n || 0), d = Math.abs(v) >= 1000 ? 0 : 2; return `${v < 0 ? '-' : ''}${c} ${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d })}`; };
+const pdfNum = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 6 });
+function buildReportPdf() {
+  const f = financialSummary(), doc = createPdf({ footer: tr('pdfFooter') });
+  const miss = [...new Set(['market', 'cost', 'net', 'cash'].flatMap(k => f[k].missing))];
+  doc.header('Investment Tracker Pro', tr('pdfTitle'), [
+    state.settings.name ? `${tr('pdfFor')}: ${state.settings.name}` : '', `${tr('pdfDate')}: ${today()}`, `${tr('mainCur')}: ${base()}`].filter(Boolean));
+  doc.section(tr('reportSummary'));
+  doc.keyValues([
+    [tr('marketValue'), pdfMoney(f.market.value)], [tr('investedCost'), pdfMoney(f.cost.value)],
+    [tr('realizedProfit'), pdfMoney(f.realized.value)], [tr('unrealizedProfit'), pdfMoney(f.unrealized.value)],
+    [tr('dividends'), pdfMoney(f.dividends.value)], [tr('fees'), pdfMoney(f.fees.value)],
+    [tr('cashNetFlow'), pdfMoney(f.cash.value)], [tr('netProfit'), pdfMoney(f.net.value), true]]);
+  if (miss.length) doc.note(tr('financeMissingRates', { c: miss.join(', ') }));
+  if (f.raw.currencies.length) {
+    doc.section(tr('currencyBreakdown'));
+    const R = 'right';
+    doc.table([{ label: tr('currency'), w: 1 }, { label: tr('pdfMarket'), w: 1.6, align: R }, { label: tr('pdfCost'), w: 1.6, align: R }, { label: tr('pdfReal'), w: 1.5, align: R }, { label: tr('pdfUnreal'), w: 1.5, align: R }, { label: tr('dividends'), w: 1.3, align: R }, { label: tr('fees'), w: 1.2, align: R }, { label: tr('pdfNet'), w: 1.6, align: R }],
+      f.raw.currencies.map(x => [x.currency, pdfNum(Math.round(x.marketValue * 100) / 100), pdfNum(Math.round(x.investedCost * 100) / 100), pdfNum(Math.round(x.realized * 100) / 100), pdfNum(Math.round(x.unrealized * 100) / 100), pdfNum(Math.round(x.dividends * 100) / 100), pdfNum(Math.round(x.fees * 100) / 100), pdfNum(Math.round(x.netProfit * 100) / 100)]), { size: 8 });
+  }
+  doc.section(tr('pdfHoldings'));
+  doc.table([{ label: tr('pdfAsset'), w: 2.4 }, { label: tr('category'), w: 1.7 }, { label: tr('quantity'), w: 1.1, align: 'right' }, { label: tr('pdfBuy'), w: 1.6, align: 'right' }, { label: tr('pdfNow'), w: 1.5, align: 'right' }, { label: tr('pdfValue'), w: 1.9, align: 'right' }, { label: tr('pdfPL'), w: 1.6, align: 'right' }],
+    state.holdings.filter(h => num(h.quantity) > 0).map(h => { const m = metrics(h); return [h.symbol ? `${h.name} (${h.symbol})` : h.name, cn(h.category), pdfNum(h.quantity), pdfNum(h.buyPrice), pdfNum(h.currentPrice), pdfMoney(m.value, h.currency), pct(m.roi)]; }), { empty: tr('pdfNoHold') });
+  doc.section(tr('pdfTx'));
+  doc.table([{ label: tr('date'), w: 1.3 }, { label: tr('type'), w: 1.3 }, { label: tr('pdfAsset'), w: 2.4 }, { label: tr('quantity'), w: 1.1, align: 'right' }, { label: tr('amount'), w: 1.5, align: 'right' }, { label: tr('pdfTotal'), w: 2, align: 'right' }],
+    [...state.transactions].sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(x => { const h = state.holdings.find(y => y.id === x.holdingId); return [x.date || '', tn(x.type), h?.name || x.assetName || tr('cash'), num(x.quantity) ? pdfNum(x.quantity) : '-', pdfNum(x.price), pdfMoney(txTotal(x), x.currency)]; }), { empty: tr('pdfNoTx') });
+  return doc.build();
+}
+async function exportPdf() {
+  const filename = `investment-report-${today()}.pdf`;
+  try {
+    const bytes = buildReportPdf();
+    if (Capacitor.isNativePlatform()) {     // Android WebView cannot download blob links, so use the share sheet
+      const saved = await Filesystem.writeFile({ path: filename, data: b64(bytes), directory: Directory.Cache });   // no encoding = base64 binary
+      await Share.share({ title: filename, url: saved.uri, dialogTitle: tr('exportPdf') });
+    } else {
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })), a = document.createElement('a');
+      a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    return true;
+  } catch (e) { if (!String(e?.message || e).toLowerCase().includes('cancel')) notify(tr('pdfFail')); return false; }
+}
 
 function viewProfile() {
   const t = totals(), cur = ccyInUse(), s = state.settings;
@@ -721,11 +774,21 @@ function syncTx() {
   if ([...$('tx-asset').options].some(o => o.value === keep)) $('tx-asset').value = keep;
   $('tx-cur-wrap').hidden = !!$('tx-asset').value; $('tx-qty').required = trade;
 }
-function openTx(type = 'Buy') {
+function txPreview() {
+  const type = $('tx-type').value, trade = type === 'Buy' || type === 'Sell', el = $('tx-total');
+  if (!el) return;
+  const h = state.holdings.find(x => x.id === $('tx-asset').value), c = h ? h.currency : $('tx-currency').value || base();
+  const total = trade ? num($('tx-qty').value) * num($('tx-price').value) : num($('tx-price').value);
+  el.hidden = !(total > 0);
+  el.innerHTML = `<span>${tr('txTotalLbl')}</span><b>${money(total, c, 2)}</b>${type === 'Sell' && h ? `<small>${tr('txHave')}: ${num(h.quantity).toLocaleString()}</small>` : ''}`;
+}
+function openTx(type = 'Buy', holdingId = '') {
   const cashOnly = type === 'Deposit' || type === 'Withdrawal';
   if (!state.holdings.length && !cashOnly) { notify(tr('nAddFirst')); return; }
   $('tx-form').reset(); $('tx-type').value = type; $('tx-date').value = today(); $('tx-qty').value = '0'; $('tx-apply').checked = true;
-  currencyOptions($('tx-currency'), base()); syncTx(); $('tx-dialog').showModal();
+  currencyOptions($('tx-currency'), base()); syncTx();
+  if (holdingId && [...$('tx-asset').options].some(o => o.value === holdingId)) { $('tx-asset').value = holdingId; syncTx(); }
+  txPreview(); $('tx-dialog').showModal();
 }
 function openGoal() { $('goal-form').reset(); currencyOptions($('goal-currency'), base()); $('goal-dialog').showModal(); }
 
@@ -967,14 +1030,15 @@ document.addEventListener('click', async e => {
     case 'pinoff': if (await pinCurrent()) { state.settings.pin = null; await persist(); render(); notify(tr('pinOffOk')); } break;
     case 'watchadd': watchModal(); break;
     case 'watchedit': { const w = state.watchlist.find(x => x.id === v); if (w) watchModal(w); break; }
-    case 'watchdel': if (await confirmBox(tr('sure'), '', tr('delete'))) { state.watchlist = state.watchlist.filter(x => x.id !== v); document.querySelector('.mcard')?.close(); await persist(); render(); notify(tr('nWatchSaved')); } break;
+    case 'watchdel': if (await confirmBox(tr('sure'), '', tr('delete'))) { state.watchlist = state.watchlist.filter(x => x.id !== v); document.querySelector('.mcard')?.close(); await persist(); render(); notify(tr('nItemDel')); } break;
     case 'eventadd': eventModal(); break;
     case 'eventdone': { const x = state.calendar.find(e => e.id === v); if (!x) break;
       if (x.type === 'Recurring' && !x.done) { do { x.date = addMonths(x.date, 1); } while (x.date < today()); await persist(); render(); notify(tr('nEventNext', { d: x.date })); }
       else { x.done = !x.done; await persist(); render(); }
       break; }
-    case 'eventdel': state.calendar = state.calendar.filter(x => x.id !== v); await persist(); render(); break;
+    case 'eventdel': if (await confirmBox(tr('cDelEvent'), '', tr('delete'))) { state.calendar = state.calendar.filter(x => x.id !== v); await persist(); render(); notify(tr('nItemDel')); } break;
     case 'reports': go('reports'); break;
+    case 'pdfexport': if (await exportPdf()) notify(tr('reportExported')); break;
     case 'csvexport': if (await exportReportCsv()) notify(tr('reportExported')); break;
     case 'txexport': if (await exportTransactionsCsv()) notify(tr('reportExported')); break;
     case 'holding': openHolding(); break;
@@ -993,12 +1057,14 @@ document.addEventListener('click', async e => {
     case 'hold': { const h = state.holdings.find(x => x.id === v); if (!h) break;
       actionSheet(h.name, [
         { label: tr('editInvAct'), icon: icon.edit, run: () => openHolding(h) },
-        { label: tr('addTxAct'), icon: icon.plus, run: () => openTx('Buy') },
+        { label: tr('updPriceAct'), icon: icon.refresh, run: () => pricesModal(h.id) },
+        { label: tr('addTxAct'), icon: icon.plus, run: () => openTx('Buy', h.id) },
+        { label: tr('sellAct'), icon: icon.sell, run: () => openTx('Sell', h.id) },
         { label: tr('delete'), icon: icon.trash, cls: 'danger', run: () => removeHolding(h.id) }]); break; }
     case 'txopen': { const x = state.transactions.find(y => y.id === v); if (!x) break;
       actionSheet(`${tn(x.type)} · ${money(txTotal(x), x.currency)}`, [{ label: tr('delTxAct'), icon: icon.trash, cls: 'danger', run: async () => {
         if (await confirmBox(tr('cDelTx'), tr('cDelTxT'), tr('delete'))) { state.transactions = state.transactions.filter(y => y.id !== v); await persist(); render(); notify(tr('nTxDel')); } } }]); break; }
-    case 'goalopen': actionSheet(tr('goal'), [{ label: tr('delGoalAct'), icon: icon.trash, cls: 'danger', run: async () => { state.goals = state.goals.filter(g => g.id !== v); await persist(); render(); notify(tr('nGoalDel')); } }]); break;
+    case 'goalopen': actionSheet(tr('goal'), [{ label: tr('delGoalAct'), icon: icon.trash, cls: 'danger', run: async () => { if (!await confirmBox(tr('cDelGoal'), '', tr('delete'))) return; state.goals = state.goals.filter(g => g.id !== v); await persist(); render(); notify(tr('nGoalDel')); } }]); break;
     case 'copypay': { const n = APP_CONFIG.PAYMENT_NUMBER.replace(/\s+/g, ''); notify((await copyText(n)) ? tr('copied') : tr('copyFail', { n: APP_CONFIG.PAYMENT_NUMBER })); break; }
     case 'viewqr': modalCard(`<h2 class="rem-t" style="margin-top:4px">${tr('qrTitle')}</h2><img class="qr-img" src="${QR_IMG}" alt="Selcom Pay QR code"><p class="rem-n">${tr('qrHint')}</p><button type="button" class="btn dark wide" data-mclose>${tr('close')}</button>`); break;
     case 'checkupdates': modalCard(`<div class="rem-ic">${icon.refresh}</div><h2 class="rem-t">${tr('checkTitle')}</h2><p class="rem-p">${tr('checkMsg', { v: esc(APP_VERSION) })}</p><a class="btn lime wide" data-mlater href="${waLink(UPDATE_MESSAGE)}" target="_blank" rel="noopener">${CIC.wa}${tr('contactWa')}</a><button type="button" class="btn dark wide" data-mclose>${tr('close')}</button>`); break;
@@ -1019,13 +1085,15 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'search') { ui.search = e.target.value; $('holdings').innerHTML = holdingsHtml(); }
+  else if (e.target.id === 'tx-qty' || e.target.id === 'tx-price') txPreview();
 });
 document.addEventListener('change', async e => {
   const t = e.target;
   if (t.id === 'cat') { ui.cat = t.value; $('holdings').innerHTML = holdingsHtml(); }
-  else if (t.id === 'pf-base') { state.settings.baseCurrency = t.value; state.history = []; await persist(); render(); notify(tr('nBase', { c: t.value })); }
-  else if (t.dataset.rate) { const r = num(t.value); if (r > 0) state.settings.rates[t.dataset.rate] = r; else delete state.settings.rates[t.dataset.rate]; state.history = state.history.slice(0, -1); await persist(); render(); notify(tr('nRate')); }
-  else if (t.id === 'tx-type' || t.id === 'tx-asset') syncTx();
+  else if (t.id === 'pf-base') { if (t.value === base()) return; if (state.history.length > 1 && !await confirmBox(tr('cBase'), tr('cBaseT'), tr('change'))) { t.value = base(); return; } state.settings.baseCurrency = t.value; state.history = []; await persist(); render(); notify(tr('nBase', { c: t.value })); }
+  else if (t.dataset.rate) { const r = num(t.value); if (r > 0) state.settings.rates[t.dataset.rate] = r; else delete state.settings.rates[t.dataset.rate]; await persist(); render(); notify(tr('nRate')); }
+  else if (t.id === 'tx-type' || t.id === 'tx-asset') { syncTx(); txPreview(); }
+  else if (t.id === 'tx-currency') txPreview();
 });
 $('restore-file').onchange = e => { if (e.target.files[0]) restoreBackup(e.target.files[0]); e.target.value = ''; };
 $('photo-file').onchange = e => { if (e.target.files[0]) setPhoto(e.target.files[0]); e.target.value = ''; };
@@ -1052,7 +1120,7 @@ document.addEventListener('submit', async e => {
     document.querySelector('.mcard')?.close(); await persist(); render(); notify(tr('nEventSaved'));
   } else if (id === 'prices-form') {
     e.preventDefault(); const fd = new FormData(e.target);
-    state.holdings.forEach(h => { const val = Number(fd.get('p_' + h.id)); if (Number.isFinite(val) && val >= 0) { h.currentPrice = val; h.updatedAt = new Date().toISOString(); } });
+    state.holdings.forEach(h => { if (!fd.has('p_' + h.id) || fd.get('p_' + h.id) === '') return; const val = Number(fd.get('p_' + h.id)); if (Number.isFinite(val) && val >= 0) { h.currentPrice = val; h.updatedAt = new Date().toISOString(); } });
     document.querySelector('.mcard')?.close(); await persist(); render(); notify(tr('nPricesSaved'));
   }
 });
@@ -1100,7 +1168,7 @@ document.addEventListener('dragstart', e => e.preventDefault());
 const kbStyle = document.createElement('style');
 kbStyle.textContent = `dialog.mcard{margin-bottom:var(--kb,0px)!important}
 .mcard-body{max-height:calc(90dvh - var(--kb,0px))!important}
-html.kb .mcard-body{border-radius:28px!important;border-bottom:1px solid #262626!important;margin-bottom:8px}
+html.kb .mcard-body{border-radius:28px!important;border-bottom:1px solid #212d47!important;margin-bottom:8px}
 html.kb .dock{display:none!important}
 .app{padding-bottom:calc(110px + env(safe-area-inset-bottom) + var(--kb,0px))!important}`;
 document.head.appendChild(kbStyle);
@@ -1110,9 +1178,10 @@ function setKb(px) { document.documentElement.style.setProperty('--kb', px + 'px
 function applyKb() {
   const f = document.activeElement;
   if (!(f && f.matches && f.matches(TEXT_FIELD))) { setKb(0); baseH = Math.max(baseH, window.innerHeight); return; }
-  const vv = window.visualViewport;
+  const vv = window.visualViewport, vkH = navigator.virtualKeyboard?.boundingRect?.height || 0;
   let kb;
-  if (window.innerHeight < baseH - 80) kb = 0;                                   // WebView already resized for the keyboard
+  if (vkH > 0) kb = Math.round(vkH);                                              // exact keyboard height reported by the phone
+  else if (window.innerHeight < baseH - 80) kb = 0;                                   // WebView already resized for the keyboard
   else if (vv && vv.height < baseH - 80) kb = Math.round(baseH - vv.height - vv.offsetTop); // visual viewport shrank
   else kb = Math.round(baseH * 0.42);                                              // keyboard overlays the page: reserve room
   setKb(kb);
@@ -1121,6 +1190,7 @@ function applyKb() {
 document.addEventListener('focusin', e => { if (e.target.matches?.(TEXT_FIELD)) { setTimeout(applyKb, 120); setTimeout(applyKb, 450); } });
 document.addEventListener('focusout', () => setTimeout(applyKb, 150));
 window.visualViewport?.addEventListener('resize', () => setTimeout(applyKb, 50));
+navigator.virtualKeyboard?.addEventListener?.('geometrychange', () => setTimeout(applyKb, 30));
 
 /* ───────────── start ───────────── */
 const T0 = performance.now();
@@ -1134,7 +1204,7 @@ async function hideLoader() {
 }
 async function start() {
   if (Capacitor.isNativePlatform()) {
-    try { await StatusBar.setStyle({ style: Style.Dark }); await StatusBar.setBackgroundColor({ color: '#000000' }); } catch (e) { /* not critical */ }
+    try { await StatusBar.setStyle({ style: Style.Dark }); await StatusBar.setBackgroundColor({ color: '#070b14' }); } catch (e) { /* not critical */ }
   }
   await initStorage();
   await persist();
