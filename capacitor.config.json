@@ -2,9 +2,9 @@
   "appId": "com.investmenttracker.pro",
   "appName": "Investment Tracker Pro",
   "webDir": "dist",
-  "backgroundColor": "#000000",
+  "backgroundColor": "#070b14",
   "android": {
-    "backgroundColor": "#000000",
+    "backgroundColor": "#070b14",
     "adjustMarginsForEdgeToEdge": "force",
     "webContentsDebuggingEnabled": false,
     "allowMixedContent": false
@@ -16,7 +16,7 @@
     },
     "StatusBar": {
       "style": "DARK",
-      "backgroundColor": "#000000"
+      "backgroundColor": "#070b14"
     }
   },
   "loggingBehavior": "none",

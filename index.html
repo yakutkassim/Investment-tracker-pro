@@ -4,13 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=overlays-content">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#070b14">
   <meta name="color-scheme" content="dark">
   <meta name="description" content="Offline-first investment portfolio tracker by Germinate Tech">
   <title>Investment Tracker Pro</title>
+  <link rel="icon" type="image/png" href="./loader-icon.png">
   <style>
-    html,body{background:#000;margin:0}
-    #loader{position:fixed;inset:0;z-index:999;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;transition:opacity .45s ease;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+    html,body{background:#070b14;margin:0}
+    #loader{position:fixed;inset:0;z-index:999;background:#070b14;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;transition:opacity .45s ease;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
     #loader.hide{opacity:0;pointer-events:none}
     /* Orbit loader: centre dot, three faint rings, two yellow dots and one white dot at different speeds */
     #loader .orbit{--u:.8px;position:relative;width:calc(var(--u)*210);height:calc(var(--u)*210)}
@@ -22,11 +23,11 @@
     #loader .arm{position:absolute;left:50%;top:50%;width:0;height:0;animation:ldspin linear infinite}
     #loader .arm b{position:absolute;top:calc(var(--u)*-6.5);left:calc(var(--u)*-6.5);width:calc(var(--u)*13);height:calc(var(--u)*13);border-radius:50%}
     #loader .a1{animation-duration:1.44s;animation-delay:-.4s}
-    #loader .a1 b{background:#f4ec00;transform:translateX(calc(var(--u)*45))}
+    #loader .a1 b{background:#34d399;transform:translateX(calc(var(--u)*45))}
     #loader .a2{animation-duration:2.22s;animation-direction:reverse;animation-delay:-1.9s}
     #loader .a2 b{background:#fff;transform:translateX(calc(var(--u)*73))}
     #loader .a3{animation-duration:3.33s;animation-delay:-2.9s}
-    #loader .a3 b{background:#f4ec00;transform:translateX(calc(var(--u)*100))}
+    #loader .a3 b{background:#34d399;transform:translateX(calc(var(--u)*100))}
     #loader .name{color:#f2f2f2;font-size:17px;font-weight:700;letter-spacing:-.2px;text-align:center}
     #loader .name small{display:block;color:#7d7d7d;font-size:12px;font-weight:500;letter-spacing:.4px;margin-top:4px}
     @keyframes ldspin{to{transform:rotate(360deg)}}
@@ -53,11 +54,11 @@ dialog.sheet #asset-name,dialog.sheet #goal-name,dialog.sheet #asset-buy-price,d
 dialog.sheet #asset-name,dialog.sheet #goal-name{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%234b5270%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%2012V3h9l9%209-9%209zM7.5%207.5h.01%27/%3E%3C/svg%3E")}
 dialog.sheet #asset-buy-price,dialog.sheet #asset-current-price,dialog.sheet #tx-price,dialog.sheet #goal-target{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%234b5270%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%202v20M17%206H10a3%203%200%200%200%200%206h4a3%203%200%200%201%200%206H6%27/%3E%3C/svg%3E")}
 dialog.sheet input[type=date]{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%234b5270%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%205h16v16H4zM4%2010h16M8%203v4M16%203v4%27/%3E%3C/svg%3E")}
-dialog.sheet input[type=checkbox]{accent-color:#0756ff;width:20px;height:20px}
-dialog.sheet :where(input,select,textarea,button):focus-visible{outline:3px solid #7aa2ff;outline-offset:1px}
+dialog.sheet input[type=checkbox]{accent-color:#047857;width:20px;height:20px}
+dialog.sheet :where(input,select,textarea,button):focus-visible{outline:3px solid #34d399;outline-offset:1px}
 dialog.sheet .btn{min-height:50px;border:0;border-radius:14px;font-size:16px;font-weight:700}
 dialog.sheet .btn.wide{width:100%;margin-top:16px}
-dialog.sheet .btn.lime{background:#0756ff;color:#fff}
+dialog.sheet .btn.lime{background:#047857;color:#fff}
 dialog.sheet .btn.dark{background:#dfe2ee;color:#121735}
 dialog.sheet .row-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
 /* Action sheet: vitufe vinavyojengwa na main.js */
@@ -70,7 +71,7 @@ dialog#confirm-dialog.danger{background:#ffecef}
 #confirm-dialog.danger .btn.dark{background:#fff6f8;border:1px solid #f1d5da}
   
 /* Marekebisho: ndogo zaidi, nyeupe, buruta kufunga */
-dialog.sheet{overflow-x:hidden!important;overflow-y:auto!important;background:#fbfbff!important;border:0!important;max-height:72dvh!important;top:auto!important;bottom:0!important;overscroll-behavior:contain}
+dialog.sheet{background:#fbfbff!important;border:0!important;max-height:72dvh!important;top:auto!important;bottom:0!important;overscroll-behavior:contain}
 dialog#confirm-dialog.danger{background:#ffecef!important}
 dialog.sheet .sheet-body{background:transparent!important;max-height:none!important;overflow:visible!important;padding:8px 16px calc(14px + env(safe-area-inset-bottom))}
 dialog.sheet .sheet-body::before{margin-bottom:8px}
@@ -86,14 +87,17 @@ dialog.sheet .btn.wide{margin-top:12px}
 /* X imefichwa: vuta chini kufunga (inabaki kwa screen reader) */
 dialog.sheet .round-btn[data-close]{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0}
 dialog.sheet .round-btn[data-close]:focus-visible{width:36px;height:36px;opacity:1;right:10px;top:10px}
-dialog.sheet.typing .sheet-body{padding-bottom:45dvh}
 
+dialog.sheet .tx-total{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:9px 12px;border-radius:10px;background:#e3f6ee;color:#121735;font-size:13px}
+dialog.sheet .tx-total[hidden]{display:none}
+dialog.sheet .tx-total b{font-size:16px;margin-left:auto}
+dialog.sheet .tx-total small{flex-basis:100%;color:#4b5270;font-size:11px}
 /* Tab bar: Notch Dock */
 #dock{isolation:isolate;overflow:visible!important;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-#dock::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:28px;background:#181a22;
+#dock::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:28px;background:#121b2e;
  -webkit-mask:radial-gradient(circle 38px at var(--x,50%) 2px,transparent 97%,#000 100%);mask:radial-gradient(circle 38px at var(--x,50%) 2px,transparent 97%,#000 100%)}
-#dock .notch-mid{width:56px!important;height:56px!important;min-width:56px!important;flex:0 0 56px!important;padding:0!important;border-radius:50%!important;display:flex;align-items:center;justify-content:center;transform:translateY(-28px)!important;background:#4b52d9!important;color:#fff!important;box-shadow:0 8px 22px rgba(75,82,217,.55)!important;font-size:0!important}
-#dock .notch-mid svg{width:24px;height:24px;color:#fff}
+#dock .notch-mid{width:56px!important;height:56px!important;min-width:56px!important;flex:0 0 56px!important;padding:0!important;border-radius:50%!important;display:flex;align-items:center;justify-content:center;transform:translateY(-28px)!important;background:#34d399!important;color:#04130d!important;box-shadow:0 8px 22px rgba(52,211,153,.4)!important;font-size:0!important}
+#dock .notch-mid svg{width:24px;height:24px;color:#04130d}
 #dock .notch-mid :where(span,small):not(:has(svg)){display:none}
 </style>
 </head>
@@ -145,6 +149,7 @@ dialog.sheet.typing .sheet-body{padding-bottom:45dvh}
         <label id="tx-cur-wrap" hidden><span data-i18n="currency"></span><select id="tx-currency"></select></label>
         <label id="tx-qty-wrap"><span data-i18n="quantity"></span><input id="tx-qty" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
         <label id="tx-price-wrap"><span id="tx-price-label"></span><input id="tx-price" type="number" inputmode="decimal" min="0" step="any" required></label>
+        <div class="full tx-total" id="tx-total" hidden></div>
         <label class="full"><span data-i18n="note"></span><input id="tx-notes" data-i18n-ph="optional"></label>
         <label class="check full" id="tx-apply-wrap"><input id="tx-apply" type="checkbox" checked><span data-i18n="applyHold"></span></label>
       </div>
@@ -191,24 +196,45 @@ dialog.sheet.typing .sheet-body{padding-bottom:45dvh}
       if(!s||e.touches.length>1||e.target.closest('input,select,textarea,button'))return;
       if(e.touches[0].clientY-s.getBoundingClientRect().top>70)return;
       d=s;y0=e.touches[0].clientY;dy=0;s.style.transition='none'},{passive:true});
-    document.addEventListener('touchmove',function(e){if(!d)return;dy=Math.max(0,e.touches[0].clientY-y0);e.preventDefault();d.style.transform='translateY('+dy+'px)'},{passive:false});
-    function end(e){if(!d)return;var s=d;d=null;s.style.transition='transform .2s';s.style.transform='';
+    document.addEventListener('touchmove',function(e){if(!d)return;dy=Math.max(0,e.touches[0].clientY-y0);e.preventDefault();d.style.transform='translateY('+((d._ty||0)+dy)+'px)'},{passive:false});
+    function end(e){if(!d)return;var s=d;d=null;s.style.transition='transform .2s';s.style.transform=s._ty?'translateY('+s._ty+'px)':'';
       if(e.type==='touchend'&&dy>90){var b=s.querySelector('[data-close],#confirm-no');if(b)b.click();else s.close()}}
     document.addEventListener('touchend',end);document.addEventListener('touchcancel',end);
-    var typed='input:not([type=checkbox]):not([type=date]),textarea';
-    document.addEventListener('focusin',function(e){var s=e.target.closest('dialog.sheet');if(!s||!e.target.matches(typed))return;
-      s.classList.add('typing');setTimeout(function(){s.scrollTop+=e.target.getBoundingClientRect().top-s.getBoundingClientRect().top-40},250)});
-    document.addEventListener('focusout',function(e){var s=e.target.closest('dialog.sheet');if(!s)return;
-      setTimeout(function(){if(!s.contains(document.activeElement)||!document.activeElement.matches(typed))s.classList.remove('typing')},100)})})();
+    /* Wakati wa kuandika: sheet haikui wala kuruka juu. Inabaki ilipo, na inasogea tu kiasi kinachohitajika
+       ili sehemu unayoandika ibaki juu ya kibodi. Haishuki tena hadi kibodi ifungwe. */
+    var typed='input:not([type=checkbox]):not([type=date]):not([type=file]):not([type=hidden]),textarea';
+    var baseH=window.innerHeight,vk=navigator.virtualKeyboard;
+    try{if(vk)vk.overlaysContent=true}catch(e){}
+    function kbTop(){var vv=window.visualViewport,ih=window.innerHeight;
+      if(vk&&vk.boundingRect&&vk.boundingRect.height>0)return ih-vk.boundingRect.height;   /* kimo halisi cha kibodi */
+      if(ih<baseH-80)return ih;                                  /* skrini imepunguzwa na kibodi */
+      if(vv&&vv.height<baseH-80)return vv.height+vv.offsetTop;
+      return Math.round(baseH*.58)}                              /* kibodi inafunika bila taarifa: kadirio */
+    function place(){var f=document.activeElement,s=f&&f.closest?f.closest('dialog.sheet'):null;
+      document.querySelectorAll('dialog.sheet').forEach(function(x){if(x!==s&&x._ty){x._ty=0;x._lift=0;x.style.transform=''}});
+      if(!s||!f.matches(typed)){if(s&&s._ty){s._ty=0;s._lift=0;s.style.transition='transform .18s ease';s.style.transform=''}else if(s)s._lift=0;baseH=Math.max(baseH,window.innerHeight);return}
+      var cur=0;try{cur=new DOMMatrix(getComputedStyle(s).transform).m42||0}catch(e){cur=s._ty||0}   /* mahali ilipo sasa hivi, hata katikati ya mwendo */
+      var pushed=Math.max(0,baseH-window.innerHeight);  /* kiasi ambacho mfumo umeisukuma sheet juu */
+      var over=f.getBoundingClientRect().bottom-cur+pushed+14-kbTop();
+      s._lift=Math.max(s._lift||0,over>0?over:0);
+      var ty=pushed-s._lift;s._ty=ty;
+      s.style.transition='transform .18s ease';s.style.transform=ty?'translateY('+ty+'px)':''}
+    window.__sheetPlace=place;
+    document.addEventListener('focusin',function(e){if(e.target.closest&&e.target.closest('dialog.sheet')){place();setTimeout(place,160);setTimeout(place,450)}});
+    document.addEventListener('focusout',function(){setTimeout(place,120)});
+    if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){setTimeout(place,40)});
+    window.addEventListener('resize',function(){setTimeout(place,40)});
+    if(vk&&vk.addEventListener)vk.addEventListener('geometrychange',place);
+    document.addEventListener('close',function(e){var t=e.target;if(t&&t.matches&&t.matches('dialog.sheet')){t._ty=0;t._lift=0;t.style.transform=''}},true)})();
   </script>
   <script>
     /* Weka tundu la Notch Dock chini ya kitufe cha katikati */
     (function(){var n=document.getElementById('dock');
     function set(){var b=n.querySelectorAll(':scope button, :scope a');if(!b.length)return;var m=b[Math.floor(b.length/2)];
-      b.forEach(function(x){x.classList.toggle('notch-mid',x===m)});
+      b.forEach(function(x){if(x!==m&&x.classList.contains('notch-mid'))x.classList.remove('notch-mid')});if(!m.classList.contains('notch-mid'))m.classList.add('notch-mid');
       if(getComputedStyle(n).position==='static')n.style.position='relative';
-      n.style.setProperty('--x',(m.offsetLeft+m.offsetWidth/2)+'px')}
-    new MutationObserver(set).observe(n,{childList:true});
+      var x=(m.offsetLeft+m.offsetWidth/2)+'px';if(n.style.getPropertyValue('--x')!==x)n.style.setProperty('--x',x)}
+    new MutationObserver(set).observe(n,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
     new ResizeObserver(set).observe(n);set()})();
   </script>
   <script type="module" src="/src/main.js"></script>

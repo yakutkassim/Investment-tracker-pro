@@ -11,7 +11,7 @@ Offline-first investment tracker (Vite + Capacitor 7). Dark, lime-accent mobile 
 - **Watchlist** – manually track assets, current prices and target-price alerts (offline; no live market feed)
 - **Investment Calendar** – record dividend dates, reviews, maturities and reminders
 - **Analytics** – category concentration indicator and financial performance breakdown
-- **Reports** – export financial summary and transaction history to CSV for Excel / Sheets
+- **Reports** – download a full PDF report (summary, holdings, transactions) or export CSV for Excel / Sheets
 - **Profile** – name, main currency, exchange rates, goals, backup/restore, erase data
 
 ## Build the APK on GitHub (no Android Studio needed)
@@ -41,13 +41,13 @@ npx cap sync android && npx cap open android
 - Dividends and fees are kept separate; net investment profit = realized + unrealized + dividends - fees.
 - Net cash flow = deposits + sale proceeds + dividends - purchases - withdrawals - fees. It is a movement total, not a live bank/cash balance because the app does not yet track an opening cash balance.
 - Older sales without matching recorded purchases are flagged; their realized profit is only calculated for the matched quantity. Existing manually entered holdings remain the source for current unrealized P&L.
-- Run calculation checks with `npm run test:finance`.
+- Run calculation checks with `npm run test:finance`. Run the PDF writer checks with `npm run test:pdf`.
 
 ## Extended tools (offline)
 - Watchlist and calendar items are stored in the same encrypted/local app state and included in JSON backups.
 - Watchlist prices are user-entered. The app does not fetch live prices or send push notifications.
 - The concentration score is a simple category-weight concentration indicator (sum of squared category shares), not a forecast or complete risk model.
-- Reports currently export CSV. PDF/XLSX generation and automatic recurring-transaction execution are not included in this build.
+- Reports export PDF and CSV. The PDF is written on the device by `src/pdf.js` (no library, no network); it uses the built-in Helvetica font, so non-Latin characters in names print as `?`. XLSX generation and automatic recurring-transaction execution are not included in this build.
 - Calendar entries are reminders only; they do not automatically create transactions.
 
 ## Languages
