@@ -26,9 +26,9 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
 
         Window w = getWindow();
-        w.getDecorView().setBackgroundColor(Color.BLACK);
-        w.setStatusBarColor(Color.BLACK);
-        w.setNavigationBarColor(Color.BLACK);
+        w.getDecorView().setBackgroundColor(Color.parseColor("#070B14"));
+        w.setStatusBarColor(Color.parseColor("#070B14"));
+        w.setNavigationBarColor(Color.parseColor("#070B14"));
         WindowInsetsControllerCompat c = WindowCompat.getInsetsController(w, w.getDecorView());
         c.setAppearanceLightStatusBars(false);
         c.setAppearanceLightNavigationBars(false);
