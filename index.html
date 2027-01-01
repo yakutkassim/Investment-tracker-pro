@@ -36,48 +36,50 @@
   <link rel="stylesheet" href="/src/style.css">
   <style>
 /* ===== Bottom sheets (muundo mpya) ===== */
-dialog.sheet{color-scheme:light;position:fixed;inset:auto 0 0 0;margin:0 auto;width:100%;max-width:480px;max-height:92dvh;padding:0;border:0;border-radius:28px 28px 0 0;background:#fbfbff;color:#121735;overflow-y:auto;box-shadow:0 -10px 40px rgba(0,0,0,.35)}
-dialog.sheet::backdrop{background:rgba(4,12,34,.68)}
+dialog.sheet{color-scheme:dark;position:fixed;inset:auto 0 0 0;margin:0 auto;width:100%;max-width:480px;max-height:92dvh;padding:0;border:0;border-radius:28px 28px 0 0;background:#0f172a;color:#eef2fa;overflow-y:auto;box-shadow:0 -1px 0 #26334f,0 -10px 40px rgba(0,0,0,.45)}
+dialog.sheet::backdrop{background:rgba(3,6,14,.72)}
 dialog.sheet[open]{animation:sheet-up .28s cubic-bezier(.2,.8,.2,1)}
 @keyframes sheet-up{from{transform:translateY(100%)}}
 @media (prefers-reduced-motion:reduce){dialog.sheet[open]{animation:none}}
-dialog.sheet .sheet-body{background:transparent;margin:0;padding:10px 20px calc(20px + env(safe-area-inset-bottom));color:#121735}
-dialog.sheet .sheet-body::before{content:"";display:block;width:44px;height:5px;border-radius:9px;background:#c9ccd9;margin:0 auto 14px}
+dialog.sheet .sheet-body{background:transparent;margin:0;padding:10px 20px calc(20px + env(safe-area-inset-bottom));color:#eef2fa}
+dialog.sheet .sheet-body::before{content:"";display:block;width:44px;height:5px;border-radius:9px;background:#33415f;margin:0 auto 14px}
 dialog.sheet .sheet-body :where(h2,h3,p,span,b,strong,small,label,div,li){color:inherit}
 dialog.sheet .sheet-head{display:flex;align-items:center;justify-content:center;position:relative;min-height:36px;margin:0 0 16px;padding:0 40px;background:transparent}
-dialog.sheet h2{margin:0;font-size:20px;font-weight:800;text-align:center;color:#121735}
-dialog.sheet .muted{color:#4b5270;text-align:center}
-dialog.sheet .round-btn{position:absolute;right:-6px;top:0;width:36px;height:36px;background:transparent;border:0;color:#121735}
-dialog.sheet .form-grid :where(input:not([type=checkbox]),select,textarea){box-sizing:border-box;width:100%;min-height:48px;padding:12px 14px;border:1.5px solid #dfe1ee;border-radius:12px;background-color:#f4f5fc;color:#121735;font-size:16px}
-dialog.sheet ::placeholder{color:#8a8fab}
+dialog.sheet h2{margin:0;font-size:20px;font-weight:800;text-align:center;color:#eef2fa}
+dialog.sheet .muted{color:#94a0ba;text-align:center}
+dialog.sheet .round-btn{position:absolute;right:-6px;top:0;width:36px;height:36px;background:transparent;border:0;color:#eef2fa}
+dialog.sheet .form-grid :where(input:not([type=checkbox]),select,textarea){box-sizing:border-box;width:100%;min-height:48px;padding:12px 14px;border:1.5px solid #26334f;border-radius:12px;background-color:#0a1020;color:#eef2fa;font-size:16px}
+dialog.sheet select option{background:#0f172a;color:#eef2fa}
+dialog.sheet :where(input,select,textarea):focus{border-color:#34d399}
+dialog.sheet ::placeholder{color:#6b7a99}
 dialog.sheet #asset-name,dialog.sheet #goal-name,dialog.sheet #asset-buy-price,dialog.sheet #asset-current-price,dialog.sheet #tx-price,dialog.sheet #goal-target,dialog.sheet input[type=date]{padding-left:44px;background-repeat:no-repeat;background-position:14px center;background-size:20px}
-dialog.sheet #asset-name,dialog.sheet #goal-name{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%234b5270%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%2012V3h9l9%209-9%209zM7.5%207.5h.01%27/%3E%3C/svg%3E")}
-dialog.sheet #asset-buy-price,dialog.sheet #asset-current-price,dialog.sheet #tx-price,dialog.sheet #goal-target{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%234b5270%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%202v20M17%206H10a3%203%200%200%200%200%206h4a3%203%200%200%201%200%206H6%27/%3E%3C/svg%3E")}
-dialog.sheet input[type=date]{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%234b5270%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%205h16v16H4zM4%2010h16M8%203v4M16%203v4%27/%3E%3C/svg%3E")}
-dialog.sheet input[type=checkbox]{accent-color:#047857;width:20px;height:20px}
+dialog.sheet #asset-name,dialog.sheet #goal-name{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%2394a0ba%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%2012V3h9l9%209-9%209zM7.5%207.5h.01%27/%3E%3C/svg%3E")}
+dialog.sheet #asset-buy-price,dialog.sheet #asset-current-price,dialog.sheet #tx-price,dialog.sheet #goal-target{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%2394a0ba%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%202v20M17%206H10a3%203%200%200%200%200%206h4a3%203%200%200%201%200%206H6%27/%3E%3C/svg%3E")}
+dialog.sheet input[type=date]{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%2394a0ba%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%205h16v16H4zM4%2010h16M8%203v4M16%203v4%27/%3E%3C/svg%3E")}
+dialog.sheet input[type=checkbox]{accent-color:#34d399;width:20px;height:20px}
 dialog.sheet :where(input,select,textarea,button):focus-visible{outline:3px solid #34d399;outline-offset:1px}
 dialog.sheet .btn{min-height:50px;border:0;border-radius:14px;font-size:16px;font-weight:700}
 dialog.sheet .btn.wide{width:100%;margin-top:16px}
-dialog.sheet .btn.lime{background:#047857;color:#fff}
-dialog.sheet .btn.dark{background:#dfe2ee;color:#121735}
+dialog.sheet .btn.lime{background:#34d399;color:#0a1020}
+dialog.sheet .btn.dark{background:#1c2740;color:#eef2fa}
 dialog.sheet .row-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
 /* Action sheet: vitufe vinavyojengwa na main.js */
-dialog.sheet #action-body button:not(.round-btn,.btn){background:#eef0fa;color:#121735;border:0;border-radius:14px}
+dialog.sheet #action-body button:not(.round-btn,.btn){background:#162036;color:#eef2fa;border:0;border-radius:14px}
 /* Delete confirm */
-dialog#confirm-dialog.danger{background:#ffecef}
+dialog#confirm-dialog.danger{background:#1d1218}
 #confirm-dialog.danger .sheet-body{text-align:center}
-#confirm-dialog.danger h2::before{content:"";display:block;width:56px;height:56px;margin:0 auto 10px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23f01e32%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%207h16M9%207V4h6v3M6%207l1%2014h10l1-14M10%2011v6M14%2011v6%27/%3E%3C/svg%3E") center/contain no-repeat}
-#confirm-dialog.danger .btn.lime{background:#f01e32}
-#confirm-dialog.danger .btn.dark{background:#fff6f8;border:1px solid #f1d5da}
+#confirm-dialog.danger h2::before{content:"";display:block;width:56px;height:56px;margin:0 auto 10px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23f87171%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%207h16M9%207V4h6v3M6%207l1%2014h10l1-14M10%2011v6M14%2011v6%27/%3E%3C/svg%3E") center/contain no-repeat}
+#confirm-dialog.danger .btn.lime{background:#f87171;color:#1d0a0c}
+#confirm-dialog.danger .btn.dark{background:#2a1a22;border:1px solid #4a2530}
   
-/* Marekebisho: ndogo zaidi, nyeupe, buruta kufunga */
-dialog.sheet{background:#fbfbff!important;border:0!important;max-height:72dvh!important;top:auto!important;bottom:0!important;overscroll-behavior:contain}
-dialog#confirm-dialog.danger{background:#ffecef!important}
+/* Marekebisho: ndogo zaidi, rangi ya app, buruta kufunga */
+dialog.sheet{background:#0f172a!important;border:0!important;max-height:72dvh!important;top:auto!important;bottom:0!important;overscroll-behavior:contain}
+dialog#confirm-dialog.danger{background:#1d1218!important}
 dialog.sheet .sheet-body{background:transparent!important;max-height:none!important;overflow:visible!important;padding:8px 16px calc(14px + env(safe-area-inset-bottom))}
 dialog.sheet .sheet-body::before{margin-bottom:8px}
 dialog.sheet .sheet-head{margin-bottom:8px;min-height:30px;padding:0;position:static;touch-action:none}
-dialog.sheet h2{font-size:17px;color:#121735!important}
-dialog.sheet label>span{color:#4b5270!important;font-size:12px}
+dialog.sheet h2{font-size:17px;color:#eef2fa!important}
+dialog.sheet label>span{color:#94a0ba!important;font-size:12px}
 dialog.sheet .form-grid{gap:8px 10px}
 dialog.sheet .form-grid label{gap:3px}
 dialog.sheet .form-grid :where(input:not([type=checkbox]),select,textarea){min-height:40px!important;padding-top:8px;padding-bottom:8px;border-radius:10px}
@@ -88,10 +90,10 @@ dialog.sheet .btn.wide{margin-top:12px}
 dialog.sheet .round-btn[data-close]{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0}
 dialog.sheet .round-btn[data-close]:focus-visible{width:36px;height:36px;opacity:1;right:10px;top:10px}
 
-dialog.sheet .tx-total{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:9px 12px;border-radius:10px;background:#e3f6ee;color:#121735;font-size:13px}
+dialog.sheet .tx-total{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:9px 12px;border-radius:10px;background:rgba(52,211,153,.12);color:#eef2fa;font-size:13px}
 dialog.sheet .tx-total[hidden]{display:none}
 dialog.sheet .tx-total b{font-size:16px;margin-left:auto}
-dialog.sheet .tx-total small{flex-basis:100%;color:#4b5270;font-size:11px}
+dialog.sheet .tx-total small{flex-basis:100%;color:#94a0ba;font-size:11px}
 /* Tab bar: Notch Dock */
 #dock{isolation:isolate;overflow:visible!important;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 #dock::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:28px;background:#121b2e;

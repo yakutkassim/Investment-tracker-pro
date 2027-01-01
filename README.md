@@ -70,13 +70,13 @@ English and Kiswahili (Profile → Settings → Language). Strings live in `src/
 **Limits:** these checks run on the user's phone, so a determined attacker with a rooted device and time can still bypass them. They stop casual copying, repackaging, and most automated tools. Not included: Google Play Integrity API (needs Play Services + a Google Cloud project) and native C/C++ anti-debugging.
 **Debug builds** are blocked by design (debuggable flag). Use the release build.
 
-## Signing (important)
-By default CI creates a new keystore on every run, so each build has a different signature and you must uninstall the old app before installing a new one. For a stable key, create one and add GitHub secrets:
-```bash
-keytool -genkeypair -keystore my.keystore -alias release -keyalg RSA -keysize 2048 -validity 10000
-base64 -w0 my.keystore    # paste into secret KEYSTORE_BASE64
-```
-Secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD` (store and key password, use the same), `KEY_ALIAS` (optional, default `release`).
+## Signing and updates (important)
+Android installs a new APK over the old one (keeping the data) only when both are signed with the same key and the new one has a higher version number. The workflow takes care of both:
+- **Signing key.** The first build creates a key and saves it in the repository as `signing/release.keystore`; every later build reuses it. **Never delete the `signing` folder** and keep a copy of that file somewhere safe: if it is lost, the next APK cannot update the installed app.
+- **Version number.** Each build gets a higher `versionCode` automatically (minutes since 2020). `versionName` comes from `CURRENT_APP_VERSION` in `src/config.js`.
+- If the first build fails at "Prepare signing key", open the repository's *Settings → Actions → General → Workflow permissions*, choose **Read and write permissions**, and run the build again.
+- APKs built before this change were signed with a throw-away key. Export a backup in the app (Profile → Backup & restore), uninstall that old app once, install the new APK and restore the backup. From then on updates install over the app.
+- If the repository is public, keep the key out of it: use the GitHub secrets `KEYSTORE_BASE64` (output of `base64 -w0 my.keystore`), `KEYSTORE_PASSWORD` and optionally `KEY_ALIAS` instead. When `KEYSTORE_BASE64` is set, it is used and nothing is saved in the repository.
 
 ## Developer configuration (`src/config.js`)
 Edit this one file to change the app version, WhatsApp number, payment details and reminder timing:
